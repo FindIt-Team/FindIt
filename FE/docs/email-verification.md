@@ -7,8 +7,10 @@
 - `findit-340bc`의 Firestore API를 활성화했다.
 - 사용자 선택에 따라 서울 `asia-northeast3`에 `(default)` DB를 생성했다. Standard / Native mode이며 결제 연결은 비활성화(`billingEnabled: false`) 상태다.
 - `firebase deploy --only firestore:rules --project findit-340bc --non-interactive`로 규칙을 배포했고, 활성 릴리스의 소스가 로컬 `firestore.rules`와 일치함을 API로 확인했다.
-- 배포 전 Auth·Firestore Emulator 테스트 10개가 통과했다. 실서버에서는 계정·게시글 데이터를 생성하지 않았으며 실제 인증 메일 수신은 아직 확인하지 않았다.
-- 아래의 API 403 기록은 활성화 전 이력이다. Auth 설정 조회 404와 이메일 로그인 제공자·계정 중복 정책의 콘솔 확인 사항은 남아 있다.
+- 배포 전 Auth·Firestore Emulator 테스트 10개가 통과했다. 게시글의 실서버 교차 계정 검증은 아직 수행하지 않았다.
+- Authentication 초기 설정 후 사용자 승인으로 이메일·비밀번호 로그인을 활성화했다. 서버에서 `enabled: true`, `passwordRequired: true`, `allowDuplicateEmails: false`, `subtype: FIREBASE_AUTH`를 확인했다. 비밀번호 없는 이메일 링크 로그인과 Identity Platform 업그레이드는 사용하지 않는다.
+- 실제 가입에서 인증 발송 팝업과 미인증 상태의 확인 거절을 앱에서 관찰했다. 사용자가 실제 메일 수신·링크 인증 완료를 확인했고, 이후 앱의 홈 진입과 마이페이지 계정 표시를 관찰했다. 최종 확인 버튼 클릭 자체는 사용자가 진행해 자동 조작으로 관찰하지 않았다.
+- 해당 계정만 읽기 전용으로 조회해 이메일 인증 완료, 이메일 일치 계정 1개, Firestore 프로필 존재, Auth와 닉네임 일치 및 가입 시각 저장을 확인했다. 프로필 필드는 `nickname`, `createdAt`뿐이다. 비밀번호·토큰·UID는 검증 기록에 남기지 않는다.
 
 ## 가입·인증 흐름
 
@@ -51,7 +53,7 @@ Firebase Auth 계정 생성과 FindIt 가입 완료를 구분한다. 인증 메�
 3. Authentication → 이메일 템플릿에서 이메일 주소 인증 템플릿을 확인한다. 기본 발신자와 기본 링크 처리 화면을 사용한다.
 4. 게시글 기능에는 Firestore API 활성화·기본 DB·보안 규칙 적용이 필요하지만, 가입·인증 메일 발송 자체는 Firestore와 독립적이다. Firestore도 무료 할당량 내에서 사용하며 인증 링크를 이유로 Blaze 전환을 요구하지 않는다.
 
-별도의 읽기 전용 Billing API 조회에서 `billingEnabled: false`를 확인했다. 결제 설정은 변경하지 않았다. Auth 설정 API 조회는 HTTP 404로 완료되지 않아 이메일 로그인 제공자 및 이메일당 하나의 계정 설정은 콘솔 확인이 필요하다. 실제 메일 수신 여부 및 규칙 배포 상태는 로컬 테스트로 증명하지 않는다. 이전에 확인한 Firestore API 403은 별도의 서비스 설정 문제다. 기존 OTP 서버는 이 채팅에서 배포한 적이 없으며 새로 배포하거나 클라우드 자원을 임의 삭제하지 않았다.
+별도의 읽기 전용 Billing API 조회에서 `billingEnabled: false`를 확인했다. 결제 설정은 변경하지 않았다. 초기 Auth 설정의 `CONFIGURATION_NOT_FOUND` 404와 Firestore API 비활성화 403은 초기 설정·활성화 후 해소됐다. 실제 메일 수신 여부는 사용자 확인, 앱 진입과 서버 인증·프로필 상태는 직접 관찰/조회한 결과를 구분해 기록했다. 기존 OTP 서버는 이 채팅에서 배포한 적이 없으며 새로 배포하거나 클라우드 자원을 임의 삭제하지 않았다.
 
 ## 검증
 

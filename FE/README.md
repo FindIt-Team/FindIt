@@ -17,9 +17,9 @@ Feature-first를 사용한다. Screen은 UI, Service는 Firebase 통신, Model�
 
 Firebase Authentication 기본 이메일·비밀번호 가입과 이메일 인증 링크를 사용한다. Spark 요금제에서 사용하며 [인증 정책과 설정](docs/email-verification.md)에 따라 이메일 중복·미인증 접근을 차단한다.
 
-## 현재 연결 제한
+## 실제 Firebase 검증 상태
 
-실제 findit-340bc 조회에서 Firestore API 비활성화/미사용 403 응답을 확인했다. Firestore 생성·API 활성화와 검증된 규칙 적용이 필요하다. 실제 서버 데이터 저장·조회와 두 실계정 검증은 완료하지 않았다. [설정 절차](docs/firebase-setup.md)를 따른다.
+2026-11-04 기준 findit-340bc의 서울 Standard 기본 Firestore DB 생성과 보안 규칙 배포를 완료했다. 이메일·비밀번호 로그인 활성화와 이메일당 하나의 계정 정책을 확인했다. 실제 가입·메일 수신·링크 인증 후 홈 진입과 서버 프로필 저장을 확인했다. 두 실계정의 게시글 교차 검증은 남아 있다. 최신 결과는 [이메일 인증 기록](docs/email-verification.md), 설정 절차는 [Firebase 설정](docs/firebase-setup.md)을 참고한다.
 
 ## 실행
 
