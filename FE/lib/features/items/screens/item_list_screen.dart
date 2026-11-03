@@ -5,6 +5,8 @@ import '../controllers/item_list_controller.dart';
 import '../item.dart';
 import '../item_service.dart';
 import '../widgets/item_card.dart';
+import '../widgets/item_actions.dart';
+import '../../../core/async_action.dart';
 
 class ItemListScreen extends StatefulWidget {
   const ItemListScreen({super.key, required this.itemService, this.authorId});
@@ -22,6 +24,9 @@ class _ItemListScreenState extends State<ItemListScreen> {
     onlyOpen: widget.authorId == null,
   )..start();
   final _search = TextEditingController();
+  final _action = AsyncAction();
+  late final _changes = Listenable.merge([_controller, _action]);
+  bool _confirming = false;
   ItemType? _type;
   ItemCategory? _category;
 
@@ -40,8 +45,33 @@ class _ItemListScreenState extends State<ItemListScreen> {
     _filter();
   }
 
+  Future<void> _edit(Item item) async {
+    final conflict = await Navigator.of(
+      context,
+    ).pushNamed<bool>(AppRouter.itemForm, arguments: item.id);
+    if (mounted && conflict == false) {
+      Navigator.of(context).pushNamed(AppRouter.itemDetail, arguments: item.id);
+    }
+  }
+
+  Future<void> _delete(Item item) async {
+    if (_confirming || _action.isBusy) return;
+    setState(() => _confirming = true);
+    final confirmed = await confirmItemAction(context, delete: true);
+    if (!mounted) return;
+    setState(() => _confirming = false);
+    if (!confirmed) return;
+    final success = await _action.run(() => widget.itemService.delete(item.id));
+    if (mounted && success) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(const SnackBar(content: Text('게시글을 삭제했어요.')));
+    }
+  }
+
   @override
   void dispose() {
+    _action.dispose();
     _controller.dispose();
     _search.dispose();
     super.dispose();
@@ -49,7 +79,7 @@ class _ItemListScreenState extends State<ItemListScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _controller,
+    listenable: _changes,
     builder: (context, _) {
       final items = _controller.items;
       final mine = widget.authorId != null;
@@ -62,6 +92,13 @@ class _ItemListScreenState extends State<ItemListScreen> {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 12),
+            if (_action.isBusy) const LinearProgressIndicator(),
+            if (_action.isBusy) const Text('서버 확인이 끝날 때까지 기다려 주세요.'),
+            if (_action.error != null)
+              Text(
+                _action.error!.message,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             if (!mine) ...[
               Wrap(
                 spacing: 8,
@@ -184,7 +221,17 @@ class _ItemListScreenState extends State<ItemListScreen> {
             ],
             for (final item in items)
               ItemCard(
+                key: ValueKey(item.id),
                 item: item,
+                actions: mine && item.authorId == widget.authorId
+                    ? ItemActions(
+                        item: item,
+                        compact: true,
+                        busy: _action.isBusy || _confirming,
+                        onEdit: () => _edit(item),
+                        onDelete: () => _delete(item),
+                      )
+                    : null,
                 onTap: () => Navigator.of(
                   context,
                 ).pushNamed(AppRouter.itemDetail, arguments: item.id),

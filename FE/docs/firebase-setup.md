@@ -34,7 +34,7 @@ firebase deploy --only firestore:rules --project findit-340bc
 
 규칙을 allow read, write: if true로 풀어서 연결하지 않는다. 초기 전체 차단 규칙이 서버에 남아 있으면 사용자 문서 저장이 거절되어 앱이 프로필 재시도 화면에 머무는 것이 정상이다. 기본 DB가 준비되면 옵션 파일을 다시 생성할 필요는 없다.
 
-두 계정에서 가입 → 프로필 저장 → 메일 수신/링크 → 인증 확인 → LOST/FOUND 등록 → 교차 검색/상세 → 내 게시글 범위를 검증한다. 실제 휴대전화와 재실행 세션 유지·네트워크 단절·저장 지연도 확인한다. 관리 버튼은 다음 화면 구현 단계다.
+두 계정에서 가입 → 프로필 저장 → 메일 수신/링크 → 인증 확인 → LOST/FOUND 등록 → 교차 검색/상세 → 내 게시글 범위를 검증한다. 실제 휴대전화와 재실행 세션 유지·네트워크 단절·저장 지연도 확인한다. 관리 버튼·확인창도 구현했으므로 수정·삭제·완료와 완료 글 정책까지 함께 검증한다.
 
 ## 앱 시작 흐름
 
@@ -65,7 +65,7 @@ npm --prefix firebase_tests ci
 firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-findit 'npm --prefix firebase_tests test'
 ```
 
-- Flutter: 46개 테스트. 기존 인증·초기화·탐색 검증 보존.
+- Flutter: 54개 테스트. 기존 인증·초기화·탐색 검증 보존.
 - 실제 Firestore Emulator: 7개 시나리오 통과. 포트 18180, demo-findit 프로젝트만 사용하며 실서버와 분리했다.
 - 테스트 SDK는 firebase와 @firebase/rules-unit-testing을 사용한다. 취약한 전이 의존성을 피하도록 gRPC를 수정 버전 1.14.7로 고정했으며 npm install의 감사 결과는 취약점 0건이다.
 - Android debug APK 빌드 성공. 정적 분석·포맷 검사도 통과했다. 이번 단계의 실제 기기·실서버 CRUD 검증은 수행하지 않았다.
@@ -74,3 +74,7 @@ firebase emulators:exec --config firebase.emulators.json --only firestore --proj
 거절 시나리오의 성공은 비인가 요청이 차단되었다는 뜻이다. 로컬 테스트 통과를 실제 프로젝트 배포·연결 완료로 간주하지 않는다.
 
 설계 근거: [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions), [서버 규칙 조건](https://firebase.google.com/docs/firestore/security/rules-conditions), [규칙 테스트](https://firebase.google.com/docs/rules/unit-tests).
+
+## 관리 화면 검증
+
+상세·내 글 관리 UI를 연결하고 기존 46개 테스트에 관리 흐름 8개를 추가했다. 수정/삭제/완료·확인 취소·실패·중복 요청·계정 전환을 fake 기반으로 검증한다. 수정 초기값은 서버 단일 조회를 사용한다. 실서버 검증을 대신하는 것은 아니며 Firebase 설정·규칙 배포는 이번 단계에서 변경하지 않았다.

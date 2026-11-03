@@ -85,6 +85,8 @@ void main() {
     expect(page.items.single.category, ItemCategory.wallet);
     expect(page.isFromCache, isFalse);
     expect((await service.watchItems(authorId: 'b').first).items, isEmpty);
+    expect((await service.getItem(id))!.id, id);
+    expect(await service.getItem('missing'), isNull);
     expect(
       (await service.watchItem(id).first)!.handoffInfo,
       _draft().handoffInfo,
@@ -124,7 +126,13 @@ void main() {
     );
     await expectLater(
       service.update(itemId: id, draft: _draft()),
-      throwsA(isA<AppException>()),
+      throwsA(
+        isA<AppException>().having(
+          (e) => e.code,
+          'code',
+          AppErrorCode.conflict,
+        ),
+      ),
     );
     await expectLater(service.complete(id), throwsA(isA<AppException>()));
     await service.delete(id);

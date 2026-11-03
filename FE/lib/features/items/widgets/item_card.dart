@@ -3,9 +3,15 @@ import 'package:flutter/material.dart';
 import '../item.dart';
 
 class ItemCard extends StatelessWidget {
-  const ItemCard({super.key, required this.item, required this.onTap});
+  const ItemCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    this.actions,
+  });
   final Item item;
   final VoidCallback onTap;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -24,7 +30,7 @@ class ItemCard extends StatelessWidget {
         '${item.type.label} · ${item.category.label} · ${item.statusLabel}\n${item.location}',
       ),
       isThreeLine: true,
-      trailing: const Icon(Icons.chevron_right),
+      trailing: actions ?? const Icon(Icons.chevron_right),
     ),
   );
 }

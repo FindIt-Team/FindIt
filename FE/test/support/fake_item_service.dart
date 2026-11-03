@@ -56,6 +56,9 @@ class FakeItemService implements ItemService {
   });
 
   @override
+  Future<Item?> getItem(String itemId) async => _items[itemId];
+
+  @override
   Future<String> create({
     required String authorId,
     required ItemDraft draft,
@@ -86,6 +89,7 @@ class FakeItemService implements ItemService {
   Item _replace(Item item, {ItemDraft? draft, ItemStatus? status}) => Item(
     id: item.id,
     authorId: item.authorId,
+    authorNickname: item.authorNickname,
     type: draft?.type ?? item.type,
     category: draft?.category ?? item.category,
     title: draft?.title ?? item.title,

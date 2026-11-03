@@ -27,16 +27,10 @@ class ItemService {
     // MVP 전체 데이터가 검색 대상이다. limit로 검색 범위를 잘라내지 않는다.
     return query
         .snapshots(includeMetadataChanges: true)
+        .where((snapshot) => !snapshot.metadata.hasPendingWrites)
         .map(
           (snapshot) => ItemPage(
-            items: snapshot.docs
-                .where(
-                  (doc) =>
-                      !(doc.metadata.hasPendingWrites &&
-                          doc.data()['createdAt'] is! Timestamp),
-                )
-                .map(_readItem)
-                .toList(),
+            items: snapshot.docs.map(_readItem).toList(),
             isFromCache: snapshot.metadata.isFromCache,
           ),
         )
@@ -47,16 +41,22 @@ class ItemService {
     _requireUser();
     return _items
         .doc(itemId)
-        .snapshots()
-        .map(
-          (doc) =>
-              doc.exists &&
-                  !(doc.metadata.hasPendingWrites &&
-                      doc.data()?['createdAt'] is! Timestamp)
-              ? _readItem(doc)
-              : null,
-        )
+        .snapshots(includeMetadataChanges: true)
+        .where((doc) => !doc.metadata.hasPendingWrites)
+        .map((doc) => doc.exists ? _readItem(doc) : null)
         .handleError((Object error) => throw AppException.from(error));
+  }
+
+  Future<Item?> getItem(String itemId) async {
+    try {
+      _requireUser();
+      final doc = await _items
+          .doc(itemId)
+          .get(const GetOptions(source: Source.server));
+      return doc.exists ? _readItem(doc) : null;
+    } catch (error) {
+      throw AppException.from(error);
+    }
   }
 
   Future<String> create({
@@ -102,10 +102,7 @@ class ItemService {
       _change(itemId, (transaction, ref, item) {
         _validate(draft);
         if (item.status != ItemStatus.open) {
-          throw const AppException(
-            AppErrorCode.validation,
-            '완료된 글은 수정할 수 없어요.',
-          );
+          throw const AppException(AppErrorCode.conflict, '완료된 글은 수정할 수 없어요.');
         }
         transaction.update(ref, {
           ..._draftData(draft),

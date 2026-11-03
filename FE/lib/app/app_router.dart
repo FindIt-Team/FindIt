@@ -24,7 +24,11 @@ class AppRouter {
       case home:
         screen = MainShell(authService: authService, itemService: itemService);
       case itemDetail when arguments is String && arguments.isNotEmpty:
-        screen = ItemDetailScreen(itemId: arguments, itemService: itemService);
+        screen = ItemDetailScreen(
+          itemId: arguments,
+          itemService: itemService,
+          currentUserId: authService.currentUser!.id,
+        );
       case itemForm
           when arguments == null ||
               arguments is ItemType ||
@@ -37,6 +41,12 @@ class AppRouter {
         );
       default:
         screen = const Scaffold(body: Center(child: Text('화면을 찾을 수 없어요.')));
+    }
+    if (settings.name == itemForm) {
+      return MaterialPageRoute<bool>(
+        settings: settings,
+        builder: (_) => screen,
+      );
     }
     return MaterialPageRoute<void>(settings: settings, builder: (_) => screen);
   }

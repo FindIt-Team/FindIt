@@ -53,12 +53,15 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       _loadError = null;
     });
     try {
-      final item = await widget.itemService.watchItem(widget.itemId!).first;
+      final item = await widget.itemService.getItem(widget.itemId!);
       if (item == null || item.status == ItemStatus.completed) {
         throw const AppException(
           AppErrorCode.validation,
           '글이 없거나 이미 완료되어 수정할 수 없어요.',
         );
+      }
+      if (item.authorId != widget.authorId) {
+        throw const AppException(AppErrorCode.validation, '본인 게시글만 수정할 수 있어요.');
       }
       if (!mounted) return;
       final day = item.occurredAt.toUtc().add(const Duration(hours: 9));
@@ -125,9 +128,23 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     );
     _delayTimer?.cancel();
     if (!mounted) return;
+    if (!saved &&
+        widget.itemId != null &&
+        _controller.action.error?.code == AppErrorCode.conflict) {
+      final messenger = ScaffoldMessenger.of(context);
+      // false는 편집 중 상태 충돌, true는 저장 성공, null은 취소다.
+      Navigator.of(context).pop(false);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        SnackBar(content: Text(_controller.action.error!.message)),
+      );
+      return;
+    }
     if (saved) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop(true);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
         SnackBar(
           content: Text(widget.itemId == null ? '게시글을 등록했어요.' : '변경사항을 저장했어요.'),
         ),
@@ -207,6 +224,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                         ),
                         _textField(_title, '물품명', 50),
                         DropdownButtonFormField<ItemCategory>(
+                          initialValue: _category,
                           decoration: const InputDecoration(labelText: '카테고리'),
                           items: [
                             for (final value in ItemCategory.values)

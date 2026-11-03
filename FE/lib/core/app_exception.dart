@@ -1,6 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 
-enum AppErrorCode { configuration, validation, unavailable, unknown }
+enum AppErrorCode { configuration, validation, conflict, unavailable, unknown }
 
 /// 화면에 보여 줄 메시지와 오류 분류를 데이터 계층 밖으로 전달한다.
 class AppException implements Exception {
