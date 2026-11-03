@@ -33,10 +33,12 @@ class AuthValidators {
   }) =>
       AuthValidators.email(email) ??
       AuthValidators.password(password) ??
-      TextValidators.requiredText(
-        nickname,
-        label: '닉네임',
-        minLength: 2,
-        maxLength: 10,
-      );
+      AuthValidators.nickname(nickname);
+
+  static String? nickname(String value) => TextValidators.requiredText(
+    value,
+    label: '닉네임',
+    minLength: 2,
+    maxLength: 10,
+  );
 }

@@ -1,43 +1,76 @@
-# Firebase 연결 상태
+# Firebase 설정과 검증 상태
 
 프로젝트 경로: /Users/yubin/StudioProjects/FindIt-Repo/FE
 
 - Firebase 프로젝트: findit-340bc
 - Android applicationId·namespace: com.example.findit
-- lib/firebase_options.dart와 android/app/google-services.json은 기존 생성 파일을 그대로 유지했다.
-- Firebase SDK 초기화에 사용하는 패키지는 firebase_core다. SDK 경계 테스트는 firebase_core_platform_interface를 사용한다.
-- 미사용 firebase_auth·cloud_firestore는 제거했다. 인증·게시글 SDK 본문을 구현할 때 다시 추가한다. Storage·사진 기능은 기존 P1이다.
+- 기존 firebase_options.dart·google-services.json·Android Gradle 설정을 보존했다.
+- 실제 패키지: firebase_core 5.1.0, firebase_auth 7.0.1, cloud_firestore 7.1.0.
+- 테스트 전용: fake_cloud_firestore 4.5.0과 기존 Core SDK 경계 테스트 패키지.
 
-## 시작 흐름
+## 현재 실서버 상태
 
-main에서 Flutter 바인딩을 준비하고 FindItApp을 실행한다. 루트 State는 initState에서 초기화 Future를 보관한다. 화면 재빌드는 SDK 호출을 반복하지 않는다.
+2026-11-03에 다음 읽기 전용 명령을 실행했다.
 
-firebase_initializer는 DefaultFirebaseOptions.currentPlatform으로 초기화한다. 이미 있는 기본 앱은 projectId·appId를 확인하고 재사용한다. 진행 중인 SDK 요청을 공유하고 실패한 요청은 해제해 재시도가 가능하다.
-
-FindItApp은 로딩 중 진행 표시, 실패 시 기존 오류·재시도 화면을 표시한다. 성공 후 연결된 AuthService가 있으면 AuthGate로 진행하며, 현재 일반 실행은 실제 Service 구현이 없어 기존 준비 화면을 유지한다. 테스트의 Service fake는 실제 Firebase 기능 완료를 뜻하지 않는다.
-
-## 구조 변경 후 검증
-
-2026-11-02에 다음을 확인했다.
-
-- flutter analyze: 오류 없음.
-- flutter test: 23개 통과. 기존 19개 시나리오와 루트 재빌드 검증을 보존하고 시스템 뒤로 가기·목록 오류 복구 3개 추가.
-- flutter build apk --debug --no-pub: 성공.
-- Android 에뮬레이터 Medium_Phone_API_36.1: 새 APK 설치·실행, 아래 Core 초기화 로그 확인.
-
-```text
-[FindIt] Firebase ready: project=findit-340bc, app=[DEFAULT]
-[FindIt] Firebase initialization completed.
+```sh
+firebase firestore:databases:list --project findit-340bc
 ```
 
-APK: build/app/outputs/flutter-apk/app-debug.apk. 실행 대상: com.example.findit/.MainActivity.
+응답은 HTTP 403이며 Cloud Firestore API가 사용되지 않았거나 비활성화되었다는 내용이었다. 기본 데이터베이스의 존재 여부는 확인하지 못했다. 프로젝트나 DB를 임의로 만들지 않았다.
 
-기존 AVD 데이터에 공간이 부족해 /private/tmp의 별도 임시 데이터·캐시 디스크로 실행했다. 기존 사용자 데이터를 지우지 않았으며 검증 후 임시 실행 환경을 정리한다. 기존 Kotlin 2.4.21·JVM 17·Gradle 설정은 이번 정리에서 변경하지 않았다.
+기본 앱의 Core 초기화와 AuthService 연결은 이전 Android 에뮬레이터 실행에서 검증했다. 이번 Firestore 단계는 로컬 SDK fake·화면 테스트와 실제 Firestore Emulator로 검증했으며 실계정·실서버 데이터 저장·조회는 미검증이다.
 
-## 아직 확인해야 할 사항
+## 사용자가 직접 할 설정
 
-실제 휴대전화 실행과 Firebase Authentication의 가입·중복 이메일·메일 인증·세션 유지, Firestore CRUD·권한·네트워크 동작은 미검증이다. Firestore 규칙은 기존 전체 차단 상태이며 이번에 배포하지 않았다. SDK 초기화 성공은 서버 통신이나 기능 권한의 검증을 뜻하지 않는다.
+1. [Firebase 콘솔](https://console.firebase.google.com/project/findit-340bc/firestore)에서 기존 프로젝트의 Firestore Database를 연다.
+2. 기본 데이터베이스가 없으면 생성한다. MVP는 표준 Firestore API와 (default) 데이터베이스를 사용한다. 운영 모드로 시작하고 사용할 위치를 확인한 뒤 선택한다.
+3. API 비활성화 안내가 있으면 해당 프로젝트의 Cloud Firestore API를 활성화한다. 이미 활성화했다면 반영 후 다시 확인한다.
+4. Authentication의 이메일/비밀번호 제공자가 활성화되어 있는지 확인한다. 별도 이메일 링크 로그인 제공자를 켤 필요는 없다.
+5. [firestore.rules](../firestore.rules)를 검토해 해당 프로젝트에 적용한다. 콘솔 Rules에 같은 내용을 붙여넣거나 아래 명령을 사용한다. 현재 로컬 파일은 검증했지만 실제 프로젝트에는 배포하지 않았다.
 
-실제 기능 구현 시 Firebase 콘솔에서 이메일/비밀번호 로그인 활성화와 Firestore 준비 상태를 확인하고 Service를 구현한다. AuthGate에 실제 AuthService를 연결한 뒤 두 계정으로 [요구사항 검증 계획](requirements-map.md)을 수행한다. 사진 기능을 도입할 때만 Storage 설정·패키지를 준비한다.
+```sh
+firebase deploy --only firestore:rules --project findit-340bc
+```
 
-직접 실행 시 Android 기기를 연결하거나 저장 공간이 충분한 AVD를 선택해 flutter run -d <기기ID>를 실행한다. Firebase 설정을 다시 생성할 필요는 없다.
+규칙을 allow read, write: if true로 풀어서 연결하지 않는다. 초기 전체 차단 규칙이 서버에 남아 있으면 사용자 문서 저장이 거절되어 앱이 프로필 재시도 화면에 머무는 것이 정상이다. 기본 DB가 준비되면 옵션 파일을 다시 생성할 필요는 없다.
+
+두 계정에서 가입 → 프로필 저장 → 메일 수신/링크 → 인증 확인 → LOST/FOUND 등록 → 교차 검색/상세 → 내 게시글 범위를 검증한다. 실제 휴대전화와 재실행 세션 유지·네트워크 단절·저장 지연도 확인한다. 관리 버튼은 다음 화면 구현 단계다.
+
+## 앱 시작 흐름
+
+main → FindItApp → firebase_initializer 순서로 Core를 초기화한다. 기존 기본 앱과 진행 중인 요청을 재사용하며 실패하면 오류·재시도 화면을 표시한다.
+
+AuthGate는 로그인하지 않은 사용자의 로그인/가입 화면, 닉네임 복구, users 문서 동기화, 이메일 인증, 홈을 순서대로 연결한다. 사용자 문서 저장 실패는 계정을 삭제하거나 다시 생성하지 않고 재시도/로그아웃으로 처리한다.
+
+## 데이터 구조와 권한
+
+| 경로 | 필드·정책 |
+|---|---|
+| users/{uid} | nickname, createdAt(서버 시각). 가입 직후 미인증 사용자도 본인 문서를 생성·조회할 수 있다. 이메일·비밀번호는 저장하지 않는다. |
+| items/{itemId} | authorId, authorNickname, type, category, title, description, location, occurredAt, handoffInfo, status, createdAt, updatedAt. 생성/수정 시각은 서버 값이다. |
+| 게시글 읽기 | 로그인·이메일 인증 사용자만 가능. 사용자 전체 목록/타인 프로필 조회는 허용하지 않는다. |
+| 게시글 쓰기 | 생성자는 실제 UID와 일치해야 한다. 본인 OPEN 글만 수정·완료 가능하고 완료 후 재개방/수정은 금지한다. 본인 글 삭제는 완료 여부와 관계없이 가능하다. |
+
+필수 필드·길이·Enum·미래 날짜·허용되지 않은 필드와 authorId/createdAt 변조를 서버에서 검사한다. 작성자 닉네임은 생성 시 본인 users 문서와 일치해야 한다. 운영 대상 승인과 학교 연락·보관 절차는 별도 운영 요건이며 이메일 인증만으로 학교 사용 승인을 증명하지 않는다.
+
+MVP의 최대 100건 가상 테스트 데이터 전체를 검색한다. 조회 limit로 검색 후보를 잘라내지 않고, 정렬·제목 검색·유형/카테고리 AND 필터는 Controller에서 처리한다. 더 큰 운영에는 페이지 로딩/검색 설계를 추가해야 한다. 현재 쿼리는 단일 authorId 조건이라 복합 인덱스를 새로 요구하지 않는다.
+
+## 로컬 검증
+
+```sh
+flutter analyze
+flutter test
+flutter build apk --debug --no-pub
+npm --prefix firebase_tests ci
+firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-findit 'npm --prefix firebase_tests test'
+```
+
+- Flutter: 46개 테스트. 기존 인증·초기화·탐색 검증 보존.
+- 실제 Firestore Emulator: 7개 시나리오 통과. 포트 18180, demo-findit 프로젝트만 사용하며 실서버와 분리했다.
+- 테스트 SDK는 firebase와 @firebase/rules-unit-testing을 사용한다. 취약한 전이 의존성을 피하도록 gRPC를 수정 버전 1.14.7로 고정했으며 npm install의 감사 결과는 취약점 0건이다.
+- Android debug APK 빌드 성공. 정적 분석·포맷 검사도 통과했다. 이번 단계의 실제 기기·실서버 CRUD 검증은 수행하지 않았다.
+- Figma 세부 디자인, 사진/Storage P1, 실제 사용자 시연은 남아 있다.
+
+거절 시나리오의 성공은 비인가 요청이 차단되었다는 뜻이다. 로컬 테스트 통과를 실제 프로젝트 배포·연결 완료로 간주하지 않는다.
+
+설계 근거: [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions), [서버 규칙 조건](https://firebase.google.com/docs/firestore/security/rules-conditions), [규칙 테스트](https://firebase.google.com/docs/rules/unit-tests).

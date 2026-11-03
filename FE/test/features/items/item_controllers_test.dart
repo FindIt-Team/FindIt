@@ -72,7 +72,7 @@ void main() {
     model.start();
     expect(model.isLoading, isFalse);
     expect(model.error, isNotNull);
-    service.watch = () => Stream.value(<Item>[]);
+    service.watch = () => Stream.value(ItemPage(items: <Item>[]));
     await model.retry();
     await Future<void>.delayed(Duration.zero);
     expect(model.isLoading, isFalse);
@@ -84,10 +84,8 @@ void main() {
     final service = _ControlledItemService();
     addTearDown(service.close);
     var cancellations = 0;
-    final failed = StreamController<List<Item>>(
-      onCancel: () => cancellations++,
-    );
-    final recovered = StreamController<List<Item>>();
+    final failed = StreamController<ItemPage>(onCancel: () => cancellations++);
+    final recovered = StreamController<ItemPage>();
     addTearDown(failed.close);
     addTearDown(recovered.close);
     service.watch = () => failed.stream;
@@ -102,7 +100,7 @@ void main() {
     expect(cancellations, 1);
     expect(model.isLoading, isTrue);
     expect(model.error, isNull);
-    recovered.add(<Item>[]);
+    recovered.add(ItemPage(items: <Item>[]));
     await Future<void>.delayed(Duration.zero);
     expect(model.isLoading, isFalse);
     expect(model.error, isNull);
@@ -110,8 +108,8 @@ void main() {
 }
 
 class _ControlledItemService extends FakeItemService {
-  late Stream<List<Item>> Function() watch;
+  late Stream<ItemPage> Function() watch;
 
   @override
-  Stream<List<Item>> watchItems({String? authorId}) => watch();
+  Stream<ItemPage> watchItems({String? authorId}) => watch();
 }

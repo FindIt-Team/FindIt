@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/feature_placeholder.dart';
+import '../item_service.dart';
+import 'item_list_screen.dart';
 
 class MyItemsScreen extends StatelessWidget {
-  const MyItemsScreen({super.key});
+  const MyItemsScreen({
+    super.key,
+    required this.itemService,
+    required this.authorId,
+  });
+  final ItemService itemService;
+  final String authorId;
 
   @override
-  Widget build(BuildContext context) {
-    return const FeaturePlaceholder(
-      icon: Icons.article_outlined,
-      title: '내 물품 기록',
-      description: '작성한 글과 반환 상태를 관리하는 화면을 준비하고 있어요.',
-    );
-  }
+  Widget build(BuildContext context) =>
+      ItemListScreen(itemService: itemService, authorId: authorId);
 }

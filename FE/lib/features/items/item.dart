@@ -43,10 +43,12 @@ class Item {
     required this.createdAt,
     required this.updatedAt,
     this.imageUrl,
+    this.authorNickname = '',
   });
 
   final String id;
   final String authorId;
+  final String authorNickname;
   final ItemType type;
   final ItemCategory category;
   final String title;
@@ -63,4 +65,11 @@ class Item {
     ItemStatus.completed => '반환 완료',
     ItemStatus.open => type == ItemType.lost ? '찾는 중' : '보관 중',
   };
+}
+
+class ItemPage {
+  ItemPage({required List<Item> items, this.isFromCache = false})
+    : items = List.unmodifiable(items);
+  final List<Item> items;
+  final bool isFromCache;
 }

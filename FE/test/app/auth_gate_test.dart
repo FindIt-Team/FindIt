@@ -1,3 +1,4 @@
+import '../support/fake_item_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:findit/app/app_router.dart';
@@ -17,8 +18,13 @@ const verifiedUser = AppUser(
 );
 
 void main() {
+  late FakeItemService items;
+  setUp(() => items = FakeItemService());
+  tearDown(() => items.close());
   testWidgets('연결 설정 없이는 인증된 홈을 표시하지 않는다', (tester) async {
-    await tester.pumpWidget(FindItApp(initializeFirebase: () async {}));
+    await tester.pumpWidget(
+      FindItApp(itemService: items, initializeFirebase: () async {}),
+    );
     await tester.pumpAndSettle();
     expect(find.text('앱을 시작할 준비가 되지 않았어요.'), findsOneWidget);
     expect(find.text('분실물·습득물'), findsNothing);
@@ -29,6 +35,7 @@ void main() {
     addTearDown(auth.close);
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {},
         initializeServices: () async => auth,
       ),
@@ -69,6 +76,7 @@ void main() {
     addTearDown(auth.close);
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {},
         initializeServices: () async => auth,
       ),
@@ -96,6 +104,7 @@ void main() {
     addTearDown(auth.close);
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {},
         initializeServices: () async => auth,
       ),

@@ -2,9 +2,22 @@
 
 분실물·습득물의 등록, 탐색, 연락·인계, 반환 완료를 지원하는 Flutter Android MVP.
 
-Feature-first로 구성하며 UI는 Screen, 외부 통신은 Service, 데이터는 Model에 둔다. 복잡한 상태가 있는 기능만 Controller를 사용한다. 단순한 화면은 StatefulWidget과 setState로 구현할 수 있다.
+Feature-first를 사용한다. Screen은 UI, Service는 Firebase 통신, Model은 데이터를 담당하며 복잡한 상태에만 Controller를 둔다.
 
-현재 Firebase Core의 Android 초기화·실패·재시도와 인증 분기·화면 이동 골격, 입력 검증·상태 로직이 있다. 실제 로그인·게시글 폼과 AuthService·ItemService의 Firebase SDK 본문은 아직 구현하지 않았다. 기본 실행에서 SDK 초기화 후 준비 화면이 표시되는 것은 이 때문이다.
+## 현재 구현
+
+- Firebase Core 초기화·실패·재시도 및 프로젝트 설정 검사.
+- 이메일 가입·로그인·인증 메일·재전송 제한·ID 토큰 갱신·로그아웃.
+- Auth 닉네임 복구와 users/{uid} 닉네임·가입 시각 저장, 실패 재시도.
+- LOST/FOUND 등록·목록·검색·유형/카테고리 필터·상세·내 게시글.
+- 같은 문서 ID로 등록 재시도, 서버 시각 저장, 캐시 목록 안내.
+- ItemService의 수정·삭제·반환 완료 트랜잭션과 서버 규칙. 관리 버튼·확인창은 다음 단계다.
+
+사진·Storage·비밀번호 재설정은 P1이다. Figma의 세부 디자인 반영은 기능 검증 후 진행한다.
+
+## 현재 연결 제한
+
+실제 findit-340bc 조회에서 Firestore API 비활성화/미사용 403 응답을 확인했다. Firestore 생성·API 활성화와 검증된 규칙 적용이 필요하다. 실제 서버 데이터 저장·조회와 두 실계정 검증은 완료하지 않았다. [설정 절차](docs/firebase-setup.md)를 따른다.
 
 ## 실행
 
@@ -22,13 +35,18 @@ flutter test
 flutter build apk --debug
 ```
 
-현재 사용하는 Firebase 패키지는 firebase_core다. 미사용 firebase_auth·cloud_firestore·cupertino_icons는 제거했다. Authentication·Firestore는 필수 기능 구현 시 패키지를 추가하며, 사진·Storage는 P1이다.
+규칙 테스트는 실제 Firebase를 사용하지 않는 demo-findit 로컬 Emulator에서 실행한다.
+
+```sh
+npm --prefix firebase_tests ci
+firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-findit 'npm --prefix firebase_tests test'
+```
+
+Flutter 테스트 46개와 실제 Emulator 규칙 테스트 7개를 사용한다. fake_cloud_firestore는 Service 테스트 전용이며 실제 서버 권한 검증은 별도의 Emulator 테스트가 담당한다.
 
 ## 문서
 
 - [구조와 책임](docs/architecture.md)
 - [필수 요구사항과 구현 위치](docs/requirements-map.md)
-- [Firebase 설정·검증 상태](docs/firebase-setup.md)
+- [Firebase 설정·스키마·검증 상태](docs/firebase-setup.md)
 - [디자인 보완 사양](docs/design-spec.md)
-
-정적 분석, 23개 테스트, Android debug 빌드와 에뮬레이터 Firebase Core 초기화를 확인했다. 실제 휴대전화, Auth·Firestore 기능과 서버 권한은 미검증이다. Firestore 규칙은 전체 차단 기본값을 유지한다.

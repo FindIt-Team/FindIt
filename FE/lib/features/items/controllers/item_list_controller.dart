@@ -13,9 +13,10 @@ class ItemListController extends ChangeNotifier {
   final ItemService _service;
   final String? authorId;
   final bool onlyOpen;
-  StreamSubscription<List<Item>>? _subscription;
+  StreamSubscription<ItemPage>? _subscription;
   List<Item> _items = const [];
   bool _isLoading = true;
+  bool _isFromCache = true;
   bool _isDisposed = false;
   bool _isRetrying = false;
   AppException? _error;
@@ -24,6 +25,9 @@ class ItemListController extends ChangeNotifier {
   ItemCategory? _category;
 
   bool get isLoading => _isLoading;
+  bool get isFromCache => _isFromCache;
+  bool get hasFilters =>
+      _query.isNotEmpty || _type != null || _category != null;
   AppException? get error => _error;
   List<Item> get items {
     final result =
@@ -45,9 +49,10 @@ class ItemListController extends ChangeNotifier {
     _isLoading = true;
     _error = null;
     try {
-      _subscription = _service.watchItems(authorId: authorId).listen((items) {
+      _subscription = _service.watchItems(authorId: authorId).listen((page) {
         if (_isDisposed) return;
-        _items = List.unmodifiable(items);
+        _items = page.items;
+        _isFromCache = page.isFromCache;
         _isLoading = false;
         _error = null;
         notifyListeners();

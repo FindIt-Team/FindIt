@@ -9,19 +9,26 @@ class ItemFormController {
   final ItemService _service;
   final action = AsyncAction();
   String? savedItemId;
+  String? _pendingItemId;
 
   Future<bool> save({
     required ItemDraft draft,
     required String authorId,
     String? itemId,
   }) => action.run(() async {
+    savedItemId = null;
     final error = ItemValidators.draft(draft);
     if (error != null) throw AppException(AppErrorCode.validation, error);
     if (itemId == null && authorId.trim().isEmpty) {
       throw const AppException(AppErrorCode.validation, '로그인이 필요해요.');
     }
     if (itemId == null) {
-      final id = await _service.create(authorId: authorId, draft: draft);
+      _pendingItemId ??= _service.newItemId();
+      final id = await _service.create(
+        authorId: authorId,
+        draft: draft,
+        itemId: _pendingItemId,
+      );
       if (!action.isDisposed) savedItemId = id;
     } else {
       await _service.update(itemId: itemId, draft: draft);

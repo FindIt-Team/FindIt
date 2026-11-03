@@ -1,10 +1,66 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 초기 구조 단계에서는 모든 접근을 차단한다.
-    // 실제 연결 전에 인증·작성자·필드·상태 전환 규칙을 구현하고 검증한다.
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max
+        && value.matches('\\S([\\s\\S]*\\S)?');
+    }
+    function validItem(d) {
+      return d.keys().hasAll(['authorId', 'authorNickname', 'type', 'category',
+          'title', 'description', 'location', 'occurredAt', 'handoffInfo',
+          'status', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['authorId', 'authorNickname', 'type', 'category',
+          'title', 'description', 'location', 'occurredAt', 'handoffInfo',
+          'status', 'createdAt', 'updatedAt'])
+        && d.authorId is string && d.authorId.size() > 0
+        && text(d.authorNickname, 2, 10)
+        && d.type in ['LOST', 'FOUND']
+        && d.category in ['ELECTRONICS', 'WALLET', 'CLOTHING', 'LIFESTYLE', 'OTHER']
+        && d.status in ['OPEN', 'COMPLETED']
+        && text(d.title, 1, 50) && text(d.location, 1, 80)
+        && text(d.description, 1, 500) && text(d.handoffInfo, 1, 300)
+        && d.occurredAt is timestamp && d.occurredAt <= request.time
+        && d.createdAt is timestamp && d.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      // 가입 직후 미인증 사용자도 본인 프로필은 만들 수 있다.
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['nickname', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['nickname', 'createdAt'])
+        && text(request.resource.data.nickname, 2, 10)
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname'])
+        && text(request.resource.data.nickname, 2, 10);
+    }
+
+    match /items/{itemId} {
+      allow read: if verified();
+      allow create: if verified() && validItem(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorNickname ==
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.nickname
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if verified() && resource.data.authorId == request.auth.uid
+        && resource.data.status == 'OPEN' && validItem(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.status == 'OPEN'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'type', 'category', 'title', 'description', 'location',
+              'occurredAt', 'handoffInfo', 'updatedAt'
+            ]))
+          || (request.resource.data.status == 'COMPLETED'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if verified() && resource.data.authorId == request.auth.uid;
     }
   }
 }

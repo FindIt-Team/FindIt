@@ -30,9 +30,20 @@ class FakeItemService implements ItemService {
   void _emit() => _changes.add(List.unmodifiable(_items.values));
 
   @override
-  Stream<List<Item>> watchItems({String? authorId}) => _watchAll().map(
-    (items) => List.unmodifiable(
-      items.where((item) => authorId == null || item.authorId == authorId),
+  String newItemId() {
+    String id;
+    do {
+      id = 'test-item-${_nextId++}';
+    } while (_items.containsKey(id));
+    return id;
+  }
+
+  @override
+  Stream<ItemPage> watchItems({String? authorId}) => _watchAll().map(
+    (items) => ItemPage(
+      items: items
+          .where((item) => authorId == null || item.authorId == authorId)
+          .toList(),
     ),
   );
 
@@ -48,12 +59,11 @@ class FakeItemService implements ItemService {
   Future<String> create({
     required String authorId,
     required ItemDraft draft,
+    String? itemId,
   }) async {
     createCalls++;
-    String id;
-    do {
-      id = 'test-item-${_nextId++}';
-    } while (_items.containsKey(id));
+    final id = itemId ?? newItemId();
+    if (_items.containsKey(id)) return id;
     final now = DateTime.now();
     _items[id] = Item(
       id: id,

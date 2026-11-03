@@ -1,3 +1,4 @@
+import '../support/fake_item_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:findit/app/find_it_app.dart';
@@ -6,6 +7,9 @@ import 'package:findit/features/auth/app_user.dart';
 import '../support/fake_auth_service.dart';
 
 void main() {
+  late FakeItemService items;
+  setUp(() => items = FakeItemService());
+  tearDown(() => items.close());
   testWidgets('기본 탭에서 각 기능 화면으로 이동할 수 있다', (tester) async {
     final auth = FakeAuthService(
       user: const AppUser(
@@ -18,6 +22,7 @@ void main() {
     addTearDown(auth.close);
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {},
         initializeServices: () async => auth,
       ),

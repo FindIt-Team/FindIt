@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/auth/auth_gate.dart';
 import '../features/auth/auth_service.dart';
+import '../features/items/item_service.dart';
 import 'app_theme.dart';
 import 'firebase_initializer.dart' as firebase;
 import 'startup_screen.dart';
@@ -9,10 +10,12 @@ import 'startup_screen.dart';
 class FindItApp extends StatefulWidget {
   const FindItApp({
     super.key,
+    required this.itemService,
     this.initializeFirebase = firebase.initializeFirebase,
     this.initializeServices,
   });
 
+  final ItemService itemService;
   final Future<void> Function() initializeFirebase;
   final Future<AuthService?> Function()? initializeServices;
 
@@ -73,7 +76,10 @@ class _FindItAppState extends State<FindItApp> {
         final authService = snapshot.data;
         return authService == null
             ? const StartupScreen()
-            : AuthGate(authService: authService);
+            : AuthGate(
+                authService: authService,
+                itemService: widget.itemService,
+              );
       },
     ),
   );

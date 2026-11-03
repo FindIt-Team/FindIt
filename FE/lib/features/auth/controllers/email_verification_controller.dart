@@ -39,5 +39,7 @@ class EmailVerificationController {
     }
   });
 
+  Future<bool> signOut() => action.run(_service.signOut);
+
   void dispose() => action.dispose();
 }

@@ -1,3 +1,4 @@
+import '../support/fake_item_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:findit/app/find_it_app.dart';
 import 'package:findit/features/auth/app_user.dart';
@@ -12,6 +13,9 @@ const _verifiedUser = AppUser(
 );
 
 void main() {
+  late FakeItemService items;
+  setUp(() => items = FakeItemService());
+  tearDown(() => items.close());
   late FakeAuthService auth;
   setUp(() {
     auth = FakeAuthService(user: _verifiedUser);
@@ -22,6 +26,7 @@ void main() {
     final order = <String>[];
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {
           order.add('firebase');
         },
@@ -41,6 +46,7 @@ void main() {
     var serviceLoads = 0;
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {
           attempts++;
           if (attempts == 1) throw StateError('initialization failed');
@@ -66,6 +72,7 @@ void main() {
   testWidgets('초기화 이후 Service 구성에 실패해도 오류 화면을 표시한다', (tester) async {
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: () async {},
         initializeServices: () async {
           throw StateError('services not ready');
@@ -79,7 +86,9 @@ void main() {
   });
 
   testWidgets('Firebase 초기화만으로 인증된 화면을 만들지 않는다', (tester) async {
-    await tester.pumpWidget(FindItApp(initializeFirebase: () async {}));
+    await tester.pumpWidget(
+      FindItApp(itemService: items, initializeFirebase: () async {}),
+    );
     await tester.pumpAndSettle();
     expect(find.text('앱을 시작할 준비가 되지 않았어요.'), findsOneWidget);
     expect(find.text('분실물·습득물'), findsNothing);
@@ -99,6 +108,7 @@ void main() {
 
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: initializeFirebase,
         initializeServices: initializeServices,
       ),
@@ -106,6 +116,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(
       FindItApp(
+        itemService: items,
         initializeFirebase: initializeFirebase,
         initializeServices: initializeServices,
       ),

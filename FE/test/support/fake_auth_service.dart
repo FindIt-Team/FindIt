@@ -49,6 +49,22 @@ class FakeAuthService implements AuthService {
   }
 
   @override
+  Future<void> updateNickname(String nickname) async {
+    final user = _user!;
+    setUser(
+      AppUser(
+        id: user.id,
+        email: user.email,
+        nickname: nickname.trim(),
+        isEmailVerified: user.isEmailVerified,
+      ),
+    );
+  }
+
+  @override
+  Future<void> syncProfile() async {}
+
+  @override
   Future<void> sendVerificationEmail() async {
     emailsSent++;
   }
