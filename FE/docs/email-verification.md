@@ -2,6 +2,14 @@
 
 2026-11-03 사용자 요구사항에 따라 Firebase Authentication 기본 기능으로 구현한다. SMTP, Gmail 앱 비밀번호, Cloud Functions, Secret Manager, Admin SDK, 숫자 인증번호를 사용하지 않는다. 프로젝트 결제 설정을 변경하거나 Blaze로 업그레이드하지 않는다.
 
+## 실서버 준비 상태 (2026-11-04)
+
+- `findit-340bc`의 Firestore API를 활성화했다.
+- 사용자 선택에 따라 서울 `asia-northeast3`에 `(default)` DB를 생성했다. Standard / Native mode이며 결제 연결은 비활성화(`billingEnabled: false`) 상태다.
+- `firebase deploy --only firestore:rules --project findit-340bc --non-interactive`로 규칙을 배포했고, 활성 릴리스의 소스가 로컬 `firestore.rules`와 일치함을 API로 확인했다.
+- 배포 전 Auth·Firestore Emulator 테스트 10개가 통과했다. 실서버에서는 계정·게시글 데이터를 생성하지 않았으며 실제 인증 메일 수신은 아직 확인하지 않았다.
+- 아래의 API 403 기록은 활성화 전 이력이다. Auth 설정 조회 404와 이메일 로그인 제공자·계정 중복 정책의 콘솔 확인 사항은 남아 있다.
+
 ## 가입·인증 흐름
 
 1. 기존 스타일의 닉네임 → 이메일 → 비밀번호 폼에서 가입한다.
