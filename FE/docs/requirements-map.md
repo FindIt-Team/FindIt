@@ -101,7 +101,7 @@ AuthService의 실제 SDK 호출, 가입·로그인·메일 인증·로그아웃
 - 사용자 문서 동기화·부분 실패 복구, LOST/FOUND 등록·목록·복합 검색·상세·내 게시글을 연결했다.
 - 캐시 출처와 빈 캐시 안내, 서버 저장 확인, 같은 ID 재시도와 저장 지연 안내를 추가했다.
 - ItemService와 연결한 상세/내 글 관리 버튼·확인창을 구현했다. 본인 OPEN 글 수정·완료, 본인 글 삭제와 상태 충돌 복구를 제공한다.
-- Flutter 54개 테스트와 실제 demo-findit Firestore Emulator의 규칙 테스트 7개를 사용한다. firebase_tests는 이제 실행 가능한 테스트 폴더다. integration_test의 실기기 계획은 아직 미구현이다.
+- Flutter 61개 테스트와 실제 demo-findit Emulator 테스트 10개(Auth 2개·Firestore 규칙 8개)를 사용한다. firebase_tests는 이제 실행 가능한 테스트 폴더다. integration_test의 실기기 계획은 아직 미구현이다.
 - 실제 프로젝트는 Firestore API 비활성화/미사용 403 응답을 확인했다. DB 생성/활성화·규칙 적용 뒤 실계정·실기기 검증이 필요하다. 규칙 배포와 실서버 쓰기는 수행하지 않았다.
 - 사진 P1·Figma 세부 디자인·운영 승인·시연 결과물 요구는 그대로 유지한다.
 

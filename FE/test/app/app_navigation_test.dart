@@ -28,19 +28,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('분실물·습득물'), findsOneWidget);
+    expect(find.text('최근 등록된 물품'), findsOneWidget);
 
     await tester.tap(find.text('내 게시글'));
     await tester.pumpAndSettle();
-    expect(find.text('내 물품 기록'), findsOneWidget);
-    expect(find.text('분실물·습득물'), findsNothing);
+    expect(find.text('내가 남긴 물품 기록이에요.'), findsOneWidget);
+    expect(find.text('최근 등록된 물품'), findsNothing);
 
     await tester.tap(find.text('마이페이지'));
     await tester.pumpAndSettle();
-    expect(find.text('내 계정'), findsOneWidget);
+    expect(find.text('내가 남긴 기록을 한곳에서 관리해요.'), findsOneWidget);
 
     await tester.tap(find.text('홈'));
     await tester.pumpAndSettle();
-    expect(find.text('분실물·습득물'), findsOneWidget);
+    expect(find.text('최근 등록된 물품'), findsOneWidget);
   });
 }

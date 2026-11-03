@@ -39,8 +39,9 @@ class _FindItAppState extends State<FindItApp> {
       await widget.initializeFirebase();
       debugPrint('[FindIt] Firebase initialization completed.');
       return await widget.initializeServices?.call();
-    } catch (error) {
-      debugPrint('[FindIt] App initialization failed: ${error.runtimeType}');
+    } catch (error, stackTrace) {
+      debugPrint('[FindIt] App initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       rethrow;
     } finally {
       _isStarting = false;

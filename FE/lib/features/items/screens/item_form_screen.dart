@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../app/app_theme.dart';
+import '../../../app/design_widgets.dart';
 
 import '../../../core/text_validators.dart';
 import '../../../core/app_exception.dart';
@@ -167,15 +169,22 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     String label,
     int length, {
     int lines = 1,
-  }) => TextFormField(
-    controller: controller,
-    enabled: !_controller.action.isBusy,
-    decoration: InputDecoration(labelText: label),
-    maxLines: lines,
-    validator: (value) => TextValidators.requiredText(
-      value ?? '',
-      label: label,
-      maxLength: length,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: FieldLabel(
+      label,
+      child: TextFormField(
+        key: ValueKey('item-$label'),
+        controller: controller,
+        enabled: !_controller.action.isBusy,
+        decoration: InputDecoration(hintText: '$label 입력해주세요'),
+        maxLines: lines,
+        validator: (value) => TextValidators.requiredText(
+          value ?? '',
+          label: label,
+          maxLength: length,
+        ),
+      ),
     ),
   );
 
@@ -189,6 +198,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         child: Scaffold(
           appBar: AppBar(
             title: Text(widget.itemId == null ? '물품 등록' : '물품 수정'),
+            leading: const DesignBackButton(),
           ),
           body: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -203,104 +213,203 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   ),
                 )
               : SafeArea(
+                  top: false,
                   child: Form(
                     key: _formKey,
-                    child: ListView(
-                      padding: const EdgeInsets.all(24),
+                    child: Column(
                       children: [
-                        DropdownButtonFormField<ItemType>(
-                          initialValue: _type,
-                          decoration: const InputDecoration(labelText: '유형'),
-                          items: [
-                            for (final value in ItemType.values)
-                              DropdownMenuItem(
-                                value: value,
-                                child: Text(value.label),
-                              ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (value) => setState(() => _type = value!),
-                        ),
-                        _textField(_title, '물품명', 50),
-                        DropdownButtonFormField<ItemCategory>(
-                          initialValue: _category,
-                          decoration: const InputDecoration(labelText: '카테고리'),
-                          items: [
-                            for (final value in ItemCategory.values)
-                              DropdownMenuItem(
-                                value: value,
-                                child: Text(value.label),
-                              ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (value) => setState(() => _category = value),
-                          validator: (value) =>
-                              value == null ? '카테고리를 선택해 주세요.' : null,
-                        ),
-                        _textField(_location, '장소', 80),
-                        FormField<DateTime>(
-                          validator: (_) =>
-                              _date == null ? '날짜를 선택해 주세요.' : null,
-                          builder: (state) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                             children: [
-                              OutlinedButton(
-                                onPressed: busy
+                              SegmentedButton<ItemType>(
+                                segments: [
+                                  for (final type in ItemType.values)
+                                    ButtonSegment(
+                                      value: type,
+                                      label: Text(type.label),
+                                    ),
+                                ],
+                                selected: {_type},
+                                onSelectionChanged: busy
                                     ? null
-                                    : () async {
-                                        await _pickDate();
-                                        if (mounted) state.didChange(_date);
-                                      },
-                                child: Text(
-                                  _date == null
-                                      ? '날짜 선택'
-                                      : '${_date!.year}.${_date!.month}.${_date!.day}',
+                                    : (selection) => setState(
+                                        () => _type = selection.single,
+                                      ),
+                                style: ButtonStyle(
+                                  backgroundColor:
+                                      WidgetStateProperty.resolveWith(
+                                        (states) =>
+                                            states.contains(
+                                              WidgetState.selected,
+                                            )
+                                            ? AppTheme.brandSoft
+                                            : AppTheme.surface,
+                                      ),
+                                  foregroundColor: const WidgetStatePropertyAll(
+                                    AppTheme.ink,
+                                  ),
+                                  side: WidgetStateProperty.resolveWith(
+                                    (states) => BorderSide(
+                                      color:
+                                          states.contains(WidgetState.selected)
+                                          ? AppTheme.brandColor
+                                          : AppTheme.surface,
+                                    ),
+                                  ),
+                                  shape: WidgetStatePropertyAll(
+                                    RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  minimumSize: const WidgetStatePropertyAll(
+                                    Size(0, 44),
+                                  ),
                                 ),
                               ),
-                              if (state.hasError)
+                              const SizedBox(height: 16),
+                              _textField(_title, '물품명', 50),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: FieldLabel(
+                                      '카테고리',
+                                      child:
+                                          DropdownButtonFormField<ItemCategory>(
+                                            initialValue: _category,
+                                            isExpanded: true,
+                                            icon: const DesignIcon(
+                                              'chevron_down',
+                                              size: 18,
+                                            ),
+                                            decoration: const InputDecoration(
+                                              hintText: '선택',
+                                            ),
+                                            items: [
+                                              for (final value
+                                                  in ItemCategory.values)
+                                                DropdownMenuItem(
+                                                  value: value,
+                                                  child: Text(value.label),
+                                                ),
+                                            ],
+                                            onChanged: busy
+                                                ? null
+                                                : (value) => setState(
+                                                    () => _category = value,
+                                                  ),
+                                            validator: (value) => value == null
+                                                ? '카테고리를 선택해 주세요.'
+                                                : null,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: FieldLabel(
+                                      '${_type.label} 날짜',
+                                      child: FormField<DateTime>(
+                                        validator: (_) => _date == null
+                                            ? '날짜를 선택해 주세요.'
+                                            : null,
+                                        builder: (state) => Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            OutlinedButton(
+                                              style: OutlinedButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                    ),
+                                                textStyle: const TextStyle(
+                                                  fontFamily: 'NotoSansKR',
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                              onPressed: busy
+                                                  ? null
+                                                  : () async {
+                                                      await _pickDate();
+                                                      if (mounted) {
+                                                        state.didChange(_date);
+                                                      }
+                                                    },
+                                              child: Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      _date == null
+                                                          ? '날짜 선택'
+                                                          : '${_date!.year}.${_date!.month}.${_date!.day}',
+                                                    ),
+                                                  ),
+                                                  const DesignIcon(
+                                                    'calendar',
+                                                    size: 16,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            if (state.hasError)
+                                              Text(
+                                                state.errorText!,
+                                                style: TextStyle(
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.error,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              _textField(_location, '장소', 80),
+                              _textField(_description, '특징 설명', 500, lines: 3),
+                              _textField(
+                                _handoff,
+                                _type == ItemType.lost ? '연락받는 방법' : '보관·인계 방법',
+                                300,
+                                lines: 2,
+                              ),
+                              Text(
+                                '승인된 연락·보관 절차를 안내해 주세요. 전화번호나 학생증 번호 공개는 필요하지 않아요.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              if (_controller.action.error != null)
                                 Text(
-                                  state.errorText!,
+                                  _controller.action.error!.message,
                                   style: TextStyle(
                                     color: Theme.of(context).colorScheme.error,
                                   ),
                                 ),
+                              if (_delayed && busy)
+                                const Text(
+                                  '저장 확인이 지연되고 있어요. 새 글을 만들지 않고 결과를 기다리고 있어요.',
+                                ),
                             ],
                           ),
                         ),
-                        _textField(_description, '특징 설명', 500, lines: 4),
-                        _textField(
-                          _handoff,
-                          _type == ItemType.lost ? '연락받는 방법' : '보관·인계 방법',
-                          300,
-                          lines: 3,
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            '승인된 연락·보관 절차를 안내해 주세요. 전화번호나 학생증 번호 공개는 필요하지 않아요.',
-                          ),
-                        ),
-                        if (_controller.action.error != null)
-                          Text(
-                            _controller.action.error!.message,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: busy ? null : _save,
+                              child: Text(
+                                busy
+                                    ? '저장 중…'
+                                    : widget.itemId == null
+                                    ? '등록하기'
+                                    : '변경사항 저장',
+                              ),
                             ),
-                          ),
-                        if (_delayed && busy)
-                          const Text(
-                            '저장 확인이 지연되고 있어요. 새 글을 만들지 않고 결과를 기다리고 있어요.',
-                          ),
-                        FilledButton(
-                          onPressed: busy ? null : _save,
-                          child: Text(
-                            busy
-                                ? '저장 중…'
-                                : widget.itemId == null
-                                ? '등록하기'
-                                : '변경사항 저장',
                           ),
                         ),
                       ],

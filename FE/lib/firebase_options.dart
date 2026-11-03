@@ -26,10 +26,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -58,5 +55,14 @@ class DefaultFirebaseOptions {
     messagingSenderId: '911685566960',
     projectId: 'findit-340bc',
     storageBucket: 'findit-340bc.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyDz_B_4Zy_W0nALYcJp3eeGsPEEP541CoQ',
+    appId: '1:911685566960:ios:933071285108cceda65d35',
+    messagingSenderId: '911685566960',
+    projectId: 'findit-340bc',
+    storageBucket: 'findit-340bc.firebasestorage.app',
+    iosBundleId: 'com.example.findit',
   );
 }

@@ -55,6 +55,13 @@ class _AuthGateState extends State<AuthGate> {
         }
         final user = snapshot.data;
         if (user == null) return LoginScreen(authService: widget.authService);
+        // Firebase Auth verification must not depend on Firestore availability.
+        if (!user.isEmailVerified) {
+          return EmailVerificationScreen(
+            key: ValueKey(user.id),
+            authService: widget.authService,
+          );
+        }
         if (user.nickname.isEmpty) {
           return NicknameScreen(
             key: ValueKey(user.id),
@@ -175,12 +182,6 @@ class _ProfileGateState extends State<_ProfileGate> {
               ),
             ),
           ),
-        );
-      }
-      if (!widget.user.isEmailVerified) {
-        return EmailVerificationScreen(
-          key: ValueKey(widget.user.id),
-          authService: widget.authService,
         );
       }
       return _SessionNavigator(

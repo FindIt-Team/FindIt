@@ -19,6 +19,26 @@ void main() {
   });
   tearDown(() => sdk.close());
 
+  test('소셜 계정 충돌은 기존 로그인 방법을 안내하고 계정을 새로 만들지 않는다', () async {
+    for (final code in [
+      'account-exists-with-different-credential',
+      'credential-already-in-use',
+    ]) {
+      sdk.failure = code;
+      await expectLater(
+        service.signIn(email: 'a@example.com', password: 'password1'),
+        throwsA(
+          isA<AppException>().having(
+            (error) => error.message,
+            'message',
+            contains('기존'),
+          ),
+        ),
+      );
+    }
+    expect(sdk.createCalls, 0);
+  });
+
   test('사용자 문서는 처음 생성하고 동기화를 반복해도 가입 시각을 보존한다', () async {
     sdk.user = _SdkUser(sdk)..displayName = '학생';
     await service.syncProfile();

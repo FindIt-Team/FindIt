@@ -72,7 +72,7 @@ firebase.emulators.json
 |---|---|
 | main·FindItApp | 바인딩 준비와 초기화 Future 소유. Core 초기화 후 AuthService 연결. ItemService는 생성자에서 SDK를 호출하지 않고 실제 사용할 때 접근한다. |
 | firebase_initializer | 생성된 플랫폼 옵션으로 초기화. 기존 기본 앱과 동시 요청 재사용, projectId·appId 일치 확인. |
-| AuthGate | 로그인 → 닉네임 복구 → Firestore 사용자 문서 동기화 → 이메일 인증 → 홈 분기. 실패 시 계정을 보존해 재시도/로그아웃 제공. |
+| AuthGate | 로그인 → 이메일 인증 → 닉네임 복구 → Firestore 사용자 문서 동기화 → 홈 분기. 실패 시 계정을 보존해 재시도/로그아웃 제공. |
 | 세션 Navigator | UID가 바뀌면 이전 화면 이력 폐기. NavigatorPopHandler로 시스템 뒤로 가기 전달. |
 | AppRouter·MainShell | AuthService·ItemService를 필요한 화면에 명시적으로 전달. 홈·내 글·계정 탭 상태 유지. |
 | AuthService | 인증 SDK 호출·닉네임 저장·사용자/ID 토큰 갱신·프로필 문서 트랜잭션. SDK 예외를 앱 오류로 변환. |
@@ -99,7 +99,7 @@ users 문서는 UID로 한 번 만들고 재동기화해도 createdAt을 보존�
 
 ## 검증과 남은 범위
 
-기존 35개 검증을 보존하고 사용자 문서·트랜잭션·중복 방지·등록/조회·캐시·복구를 포함해 Flutter 테스트 54개를 구성했다. fake 테스트와 실제 서버 권한을 구분하기 위해 demo-findit Firestore Emulator 규칙 테스트 7개를 추가했다.
+기존 35개 검증을 보존하고 사용자 문서·트랜잭션·중복 방지·등록/조회·캐시·복구를 포함해 Flutter 테스트 61개를 구성했다. fake 테스트와 실제 서버 권한을 구분하기 위해 demo-findit Emulator 테스트 10개(Auth 2개·Firestore 규칙 8개)를 사용한다.
 
 실제 프로젝트는 Firestore API 비활성화/미사용 403으로 조회되지 않았다. 생성·활성화와 규칙 적용 뒤 실계정·Android에서 검증해야 한다. 규칙 배포와 실서버 쓰기는 수행하지 않았다.
 

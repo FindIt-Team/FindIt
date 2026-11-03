@@ -13,7 +13,9 @@ Feature-first를 사용한다. Screen은 UI, Service는 Firebase 통신, Model�
 - 같은 문서 ID로 등록 재시도, 서버 시각 저장, 캐시 목록 안내.
 - 본인 게시글 수정·삭제·반환 완료와 확인창, 완료 후 홈 제외·내 글 보존.
 
-사진·Storage·비밀번호 재설정은 P1이다. Figma의 세부 디자인 반영은 기능 검증 후 진행한다.
+사진·Storage·비밀번호 재설정은 P1이다. Figma 기준 7개 화면의 첫 디자인 반영을 적용했다. 원본 로고·SVG 아이콘·Noto Sans KR와 공통 테마를 사용하며 실제 기기 시각 검수는 남아 있다. [디자인 반영 범위](docs/design-implementation.md)를 참고한다.
+
+Firebase Authentication 기본 이메일·비밀번호 가입과 이메일 인증 링크를 사용한다. Spark 요금제에서 사용하며 [인증 정책과 설정](docs/email-verification.md)에 따라 이메일 중복·미인증 접근을 차단한다.
 
 ## 현재 연결 제한
 
@@ -39,10 +41,10 @@ flutter build apk --debug
 
 ```sh
 npm --prefix firebase_tests ci
-firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-findit 'npm --prefix firebase_tests test'
+firebase emulators:exec --config firebase.emulators.json --only auth,firestore --project demo-findit 'npm --prefix firebase_tests test'
 ```
 
-Flutter 테스트 54개와 실제 Emulator 규칙 테스트 7개를 사용한다. fake_cloud_firestore는 Service 테스트 전용이며 실제 서버 권한 검증은 별도의 Emulator 테스트가 담당한다.
+Flutter 테스트 61개와 실제 Emulator 테스트 10개(Auth 2개·규칙 8개)를 사용한다. fake_cloud_firestore는 Service 테스트 전용이며 실제 서버 권한 검증은 별도의 Emulator 테스트가 담당한다.
 
 ## 문서
 

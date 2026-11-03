@@ -24,6 +24,8 @@ class ItemListController extends ChangeNotifier {
   ItemType? _type;
   ItemCategory? _category;
 
+  int countFor(ItemType? type) =>
+      _items.where((item) => type == null || item.type == type).length;
   bool get isLoading => _isLoading;
   bool get isFromCache => _isFromCache;
   bool get hasFilters =>

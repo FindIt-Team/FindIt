@@ -82,31 +82,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('수정'), findsNothing);
     expect(find.text('삭제'), findsNothing);
-    expect(find.text('주인에게 돌려줬어요'), findsNothing);
+    expect(find.text('반환 완료 처리'), findsNothing);
   });
 
   testWidgets('완료 확인 취소는 저장하지 않고 완료 후 홈에서 제외·내 글에 보존한다', (tester) async {
     await detail(tester);
-    await tapAction(tester, '주인에게 돌려줬어요');
+    await tapAction(tester, '반환 완료 처리');
     expect(find.text('반환 완료로 변경할까요?'), findsOneWidget);
     await tester.tap(find.text('취소'));
     await tester.pumpAndSettle();
     expect(items.completeCalls, 0);
-    await tapAction(tester, '주인에게 돌려줬어요');
+    await tapAction(tester, '반환 완료 처리');
     await tester.tap(find.text('완료 처리'));
     await tester.pumpAndSettle();
     expect(items.completeCalls, 1);
     expect(find.text('반환 완료로 변경했어요.'), findsOneWidget);
     expect(find.text('반환 완료된 물품이에요.'), findsOneWidget);
     expect(find.text('수정'), findsNothing);
-    expect(find.text('주인에게 돌려줬어요'), findsNothing);
+    expect(find.text('반환 완료 처리'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('검은 이어폰'), findsNothing);
     await tester.tap(find.text('내 게시글'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('게시글 관리'));
-    await tester.tap(find.byTooltip('게시글 관리'));
     await tester.pumpAndSettle();
     expect(find.text('삭제'), findsOneWidget);
     expect(find.text('수정'), findsNothing);
@@ -123,10 +120,7 @@ void main() {
           .initialValue,
       ItemCategory.electronics,
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, '물품명'),
-      '수정한 이어폰',
-    );
+    await tester.enterText(find.byKey(const ValueKey('item-물품명')), '수정한 이어폰');
     await tapAction(tester, '변경사항 저장');
     expect(items.updateCalls, 1);
     expect(find.byType(ItemDetailScreen), findsOneWidget);
@@ -141,7 +135,7 @@ void main() {
     await items.complete(id);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, '물품명'),
+      find.byKey(const ValueKey('item-물품명')),
       '저장되면 안 되는 변경',
     );
     await tapAction(tester, '변경사항 저장');
@@ -214,26 +208,21 @@ void main() {
     await launch(tester);
     await tester.tap(find.text('내 게시글'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('게시글 관리'));
-    await tester.tap(find.byTooltip('게시글 관리'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('수정'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, '물품명'),
+      find.byKey(const ValueKey('item-물품명')),
       '목록에서 수정한 물품',
     );
     await tapAction(tester, '변경사항 저장');
     expect(find.byType(ItemDetailScreen), findsNothing);
-    await tester.ensureVisible(find.byTooltip('게시글 관리'));
+    await tester.ensureVisible(find.text('삭제'));
     expect(find.text('목록에서 수정한 물품'), findsOneWidget);
-    await tester.tap(find.byTooltip('게시글 관리'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('삭제'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '삭제'));
     await tester.pumpAndSettle();
-    expect(find.text('내 물품 기록'), findsOneWidget);
+    expect(find.text('내가 남긴 물품 기록이에요.'), findsOneWidget);
     expect(find.text('게시글을 삭제했어요.'), findsOneWidget);
     expect(find.text('목록에서 수정한 물품'), findsNothing);
   });

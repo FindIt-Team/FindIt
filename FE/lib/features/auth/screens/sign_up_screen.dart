@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design_widgets.dart';
 import '../auth_service.dart';
 import '../auth_validators.dart';
 import '../controllers/sign_up_controller.dart';
@@ -12,7 +13,6 @@ class SignUpScreen extends StatefulWidget {
   });
   final AuthService authService;
   final VoidCallback onLogin;
-
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
 }
@@ -22,8 +22,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _email = TextEditingController();
   final _nickname = TextEditingController();
   final _password = TextEditingController();
+  bool _hidePassword = true;
   late final _controller = SignUpController(widget.authService);
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -56,10 +56,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
         child: Scaffold(
           appBar: AppBar(
             title: const Text('회원가입'),
-            leading: BackButton(onPressed: busy ? null : widget.onLogin),
+            centerTitle: true,
+            leading: IconButton(
+              tooltip: '뒤로',
+              onPressed: busy ? null : widget.onLogin,
+              icon: const DesignIcon('arrow_left'),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              child: FilledButton(
+                onPressed: busy ? null : _submit,
+                child: Text(_controller.action.isBusy ? '가입 중…' : '가입하기'),
+              ),
+            ),
           ),
           body: SafeArea(
-            child: Center(
+            top: false,
+            child: Align(
+              alignment: Alignment.topCenter,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
@@ -70,48 +87,79 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text('이메일 인증 후 FindIt을 이용할 수 있어요.'),
-                          const SizedBox(height: 24),
-                          TextFormField(
-                            controller: _email,
-                            enabled: !busy,
-                            decoration: const InputDecoration(labelText: '이메일'),
-                            keyboardType: TextInputType.emailAddress,
-                            autofillHints: const [AutofillHints.email],
-                            autocorrect: false,
-                            textInputAction: TextInputAction.next,
-                            validator: (value) =>
-                                AuthValidators.email(value ?? ''),
+                          Text(
+                            '다시 찾는 시작',
+                            style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                          const SizedBox(height: 32),
+                          FieldLabel(
+                            '닉네임',
+                            child: TextFormField(
+                              key: const ValueKey('signup-nickname'),
+                              controller: _nickname,
+                              enabled: !busy,
+                              decoration: const InputDecoration(
+                                hintText: '닉네임을 입력해주세요',
+                              ),
+                              textInputAction: TextInputAction.next,
+                              validator: (value) =>
+                                  AuthValidators.nickname(value ?? ''),
+                            ),
                           ),
                           const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _nickname,
-                            enabled: !busy,
-                            decoration: const InputDecoration(
-                              labelText: '닉네임',
-                              helperText: '2~10자',
+                          FieldLabel(
+                            '이메일',
+                            child: TextFormField(
+                              key: const ValueKey('signup-email'),
+                              controller: _email,
+                              enabled: !busy,
+                              keyboardType: TextInputType.emailAddress,
+                              autofillHints: const [AutofillHints.email],
+                              autocorrect: false,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                hintText: 'name@example.com',
+                              ),
+                              validator: (value) =>
+                                  AuthValidators.email(value ?? ''),
                             ),
-                            textInputAction: TextInputAction.next,
-                            validator: (value) =>
-                                AuthValidators.nickname(value ?? ''),
                           ),
                           const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _password,
-                            enabled: !busy,
-                            obscureText: true,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            autofillHints: const [AutofillHints.newPassword],
-                            decoration: const InputDecoration(
-                              labelText: '비밀번호',
-                              helperText: '영문·숫자 포함 8자 이상',
+                          FieldLabel(
+                            '비밀번호',
+                            child: TextFormField(
+                              key: const ValueKey('signup-password'),
+                              controller: _password,
+                              enabled: !busy,
+                              obscureText: _hidePassword,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              autofillHints: const [AutofillHints.newPassword],
+                              decoration: InputDecoration(
+                                hintText: '비밀번호를 입력해주세요',
+                                suffixIcon: IconButton(
+                                  tooltip: _hidePassword
+                                      ? '비밀번호 표시'
+                                      : '비밀번호 숨기기',
+                                  onPressed: busy
+                                      ? null
+                                      : () => setState(
+                                          () => _hidePassword = !_hidePassword,
+                                        ),
+                                  icon: _hidePassword
+                                      ? const DesignIcon('eye_off', size: 18)
+                                      : const Icon(
+                                          Icons.visibility_outlined,
+                                          size: 18,
+                                        ),
+                                ),
+                              ),
+                              validator: (value) =>
+                                  AuthValidators.password(value ?? ''),
+                              onFieldSubmitted: (_) {
+                                if (!busy) _submit();
+                              },
                             ),
-                            validator: (value) =>
-                                AuthValidators.password(value ?? ''),
-                            onFieldSubmitted: (_) {
-                              if (!busy) _submit();
-                            },
                           ),
                           if (_controller.action.error != null) ...[
                             const SizedBox(height: 16),
@@ -122,15 +170,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 24),
-                          FilledButton(
-                            onPressed: busy ? null : _submit,
-                            child: Text(busy ? '가입 중…' : '가입하기'),
-                          ),
-                          TextButton(
-                            onPressed: busy ? null : widget.onLogin,
-                            child: const Text('로그인으로'),
-                          ),
                         ],
                       ),
                     ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/async_action.dart';
+import '../../../app/app_theme.dart';
+import '../../../app/design_widgets.dart';
 import '../auth_service.dart';
 import '../auth_validators.dart';
 import 'sign_up_screen.dart';
@@ -50,9 +52,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: ListenableBuilder(
@@ -63,51 +65,72 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'FindIt',
+                        const SizedBox(height: 32),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: FindItLogo(),
+                        ),
+                        const SizedBox(height: 24),
+                        Text.rich(
+                          const TextSpan(
+                            children: [
+                              TextSpan(text: '잃어버린 순간부터,\n'),
+                              TextSpan(
+                                text: '다시 찾는 순간까지.',
+                                style: TextStyle(color: AppTheme.brandColor),
+                              ),
+                            ],
+                          ),
                           style: Theme.of(context).textTheme.headlineLarge,
                         ),
-                        const SizedBox(height: 8),
-                        const Text('잃어버린 순간부터, 다시 찾는 순간까지.'),
-                        const SizedBox(height: 32),
-                        TextFormField(
-                          controller: _email,
-                          enabled: !_action.isBusy,
-                          decoration: const InputDecoration(labelText: '이메일'),
-                          keyboardType: TextInputType.emailAddress,
-                          autofillHints: const [AutofillHints.username],
-                          autocorrect: false,
-                          textInputAction: TextInputAction.next,
-                          validator: (value) =>
-                              AuthValidators.email(value ?? ''),
+                        const SizedBox(height: 64),
+                        FieldLabel(
+                          '이메일',
+                          child: TextFormField(
+                            controller: _email,
+                            enabled: !_action.isBusy,
+                            decoration: const InputDecoration(
+                              hintText: '이메일을 입력해주세요',
+                            ),
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.username],
+                            autocorrect: false,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) =>
+                                AuthValidators.email(value ?? ''),
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _password,
-                          enabled: !_action.isBusy,
-                          obscureText: _hidePassword,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          autofillHints: const [AutofillHints.password],
-                          decoration: InputDecoration(
-                            labelText: '비밀번호',
-                            suffixIcon: IconButton(
-                              tooltip: _hidePassword ? '비밀번호 표시' : '비밀번호 숨기기',
-                              onPressed: () => setState(
-                                () => _hidePassword = !_hidePassword,
-                              ),
-                              icon: Icon(
-                                _hidePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                        FieldLabel(
+                          '비밀번호',
+                          child: TextFormField(
+                            controller: _password,
+                            enabled: !_action.isBusy,
+                            obscureText: _hidePassword,
+                            enableSuggestions: false,
+                            autocorrect: false,
+                            autofillHints: const [AutofillHints.password],
+                            decoration: InputDecoration(
+                              hintText: '비밀번호를 입력해주세요',
+                              suffixIcon: IconButton(
+                                tooltip: _hidePassword ? '비밀번호 표시' : '비밀번호 숨기기',
+                                onPressed: () => setState(
+                                  () => _hidePassword = !_hidePassword,
+                                ),
+                                icon: _hidePassword
+                                    ? const DesignIcon('eye_off', size: 18)
+                                    : const Icon(
+                                        Icons.visibility_outlined,
+                                        size: 18,
+                                      ),
                               ),
                             ),
+                            validator: (value) =>
+                                (value ?? '').isEmpty ? '비밀번호를 입력해 주세요.' : null,
+                            onFieldSubmitted: (_) {
+                              if (!_action.isBusy) _signIn();
+                            },
                           ),
-                          validator: (value) =>
-                              (value ?? '').isEmpty ? '비밀번호를 입력해 주세요.' : null,
-                          onFieldSubmitted: (_) {
-                            if (!_action.isBusy) _signIn();
-                          },
                         ),
                         if (_action.error != null) ...[
                           const SizedBox(height: 16),
@@ -123,11 +146,40 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: _action.isBusy ? null : _signIn,
                           child: Text(_action.isBusy ? '로그인 중…' : '로그인'),
                         ),
-                        TextButton(
-                          onPressed: _action.isBusy
-                              ? null
-                              : () => setState(() => _showSignUp = true),
-                          child: const Text('회원가입'),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 0,
+                          children: [
+                            const Text(
+                              '아직 계정이 없으신가요?',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.muted,
+                              ),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                minimumSize: const Size(0, 48),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: _action.isBusy
+                                  ? null
+                                  : () => setState(() => _showSignUp = true),
+                              child: const Text(
+                                '회원가입',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

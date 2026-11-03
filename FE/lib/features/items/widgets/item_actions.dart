@@ -24,22 +24,23 @@ class ItemActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final open = item.status == ItemStatus.open;
     if (compact) {
-      return PopupMenuButton<String>(
-        tooltip: '게시글 관리',
-        enabled: !busy,
-        onSelected: (value) {
-          if (value == 'edit') {
-            onEdit();
-          } else {
-            onDelete();
-          }
-        },
-        itemBuilder: (_) => [
-          if (open) const PopupMenuItem(value: 'edit', child: Text('수정')),
-          const PopupMenuItem(value: 'delete', child: Text('삭제')),
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (open)
+            TextButton(
+              onPressed: busy ? null : onEdit,
+              child: const Text('수정', style: TextStyle(fontSize: 12)),
+            ),
+          if (open) const SizedBox(height: 12, child: VerticalDivider()),
+          TextButton(
+            onPressed: busy ? null : onDelete,
+            child: const Text('삭제', style: TextStyle(fontSize: 12)),
+          ),
         ],
       );
     }
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,

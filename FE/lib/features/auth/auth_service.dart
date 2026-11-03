@@ -119,6 +119,12 @@ class AuthService {
     } on FirebaseAuthException catch (error) {
       final message = switch (error.code) {
         'email-already-in-use' => '이미 가입된 이메일이에요. 로그인해 주세요.',
+        'account-exists-with-different-credential' ||
+        'account-exists-with-different-credentials' =>
+          '같은 이메일의 기존 계정이 있어요. 기존 로그인 방법으로 로그인해 주세요.',
+        'credential-already-in-use' ||
+        'email-already-exists' => '이미 다른 계정에 연결된 로그인 정보예요. 기존 계정으로 로그인해 주세요.',
+        'provider-already-linked' => '이미 연결된 로그인 방법이에요.',
         'invalid-email' => '이메일 형식을 확인해 주세요.',
         'weak-password' => '비밀번호가 보안 기준에 맞지 않아요. 다른 비밀번호를 입력해 주세요.',
         'invalid-credential' ||

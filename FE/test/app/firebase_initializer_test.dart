@@ -65,6 +65,38 @@ void main() {
     expect(fake.receivedOptions, DefaultFirebaseOptions.currentPlatform);
   });
 
+  test('iOS도 해당 플랫폼의 등록된 Firebase 앱으로 초기화한다', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await initializeFirebase();
+    expect(fake.calls, 1);
+    expect(fake.receivedOptions, DefaultFirebaseOptions.ios);
+    expect(fake.receivedOptions!.appId, contains(':ios:'));
+  });
+
+  test('iOS 네이티브 설정·Dart 옵션·번들 ID가 일치하고 앱 리소스에 포함된다', () {
+    final plist = File(
+      'ios/Runner/GoogleService-Info.plist',
+    ).readAsStringSync();
+    String value(String key) => RegExp(
+      '<key>$key</key>\\s*<string>([^<]+)</string>',
+    ).firstMatch(plist)!.group(1)!;
+    final options = DefaultFirebaseOptions.ios;
+    expect(options.appId, value('GOOGLE_APP_ID'));
+    expect(options.projectId, value('PROJECT_ID'));
+    expect(options.messagingSenderId, value('GCM_SENDER_ID'));
+    expect(options.apiKey, value('API_KEY'));
+    expect(options.iosBundleId, value('BUNDLE_ID'));
+    expect(options.projectId, DefaultFirebaseOptions.android.projectId);
+    final xcode = File(
+      'ios/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
+    expect(
+      xcode,
+      contains('PRODUCT_BUNDLE_IDENTIFIER = ${options.iosBundleId};'),
+    );
+    expect(xcode, contains('GoogleService-Info.plist in Resources'));
+  });
+
   test('동시 호출은 SDK 초기화 요청 하나를 공유한다', () async {
     final barrier = Completer<void>();
     fake.barrier = barrier;

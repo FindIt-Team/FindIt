@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
+import 'design_widgets.dart';
+
 import '../features/items/screens/item_list_screen.dart';
 import '../features/items/screens/my_items_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -26,7 +29,11 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('FindIt')),
+      appBar: AppBar(
+        title: _selectedIndex == 0
+            ? const FindItLogo(compact: true)
+            : Text(_selectedIndex == 1 ? '내 게시글' : '마이페이지'),
+      ),
       // 탭을 바꿔도 각 화면의 검색어·스크롤 상태를 유지한다.
       body: IndexedStack(
         index: _selectedIndex,
@@ -42,28 +49,50 @@ class _MainShellState extends State<MainShell> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: '홈',
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppTheme.border)),
+        ),
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            height: 64,
+            indicatorColor: Colors.transparent,
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                fontFamily: 'NotoSansKR',
+                fontSize: 11,
+                color: states.contains(WidgetState.selected)
+                    ? AppTheme.ink
+                    : AppTheme.muted,
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w400,
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.article_outlined),
-            selectedIcon: Icon(Icons.article),
-            label: '내 게시글',
+          child: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) =>
+                setState(() => _selectedIndex = index),
+            destinations: const [
+              NavigationDestination(
+                icon: DesignIcon('home', size: 21),
+                selectedIcon: DesignIcon('home_active', size: 21),
+                label: '홈',
+              ),
+              NavigationDestination(
+                icon: DesignIcon('files', size: 21),
+                label: '내 게시글',
+              ),
+              NavigationDestination(
+                icon: DesignIcon('user', size: 21),
+                label: '마이페이지',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: '마이페이지',
-          ),
-        ],
+        ),
       ),
     );
   }

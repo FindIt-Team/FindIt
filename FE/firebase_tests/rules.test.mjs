@@ -108,3 +108,14 @@ test('작성자는 OPEN 글 수정·완료가 가능하고 완료 글 수정·�
   await assertFails(updateDoc(ref, { status: 'OPEN', updatedAt: serverTimestamp() }));
   await assertSucceeds(deleteDoc(ref));
 });
+
+test('미인증 작성자도 본인 글 수정·삭제·완료와 인증 플래그 위조가 거절된다', async () => {
+  await create();
+  const unverified = db('a', false);
+  const ref = doc(unverified, 'items', 'one');
+  await assertFails(updateDoc(ref, {title: '인증 우회', updatedAt: serverTimestamp()}));
+  await assertFails(updateDoc(ref, {status: 'COMPLETED', updatedAt: serverTimestamp()}));
+  await assertFails(deleteDoc(ref));
+  await assertFails(updateDoc(doc(unverified, 'users', 'a'), {email_verified: true}));
+  await assertFails(updateDoc(doc(unverified, 'users', 'a'), {emailVerified: true}));
+});

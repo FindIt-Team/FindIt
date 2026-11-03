@@ -64,13 +64,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Black Earbuds'), findsOneWidget);
     expect(find.text('White Earbuds'), findsNothing);
+    await tester.ensureVisible(find.text('의류').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('의류').first);
     await tester.pumpAndSettle();
     expect(find.text('조건에 맞는 물품이 없어요.'), findsOneWidget);
     await tester.ensureVisible(find.text('검색·필터 초기화'));
     await tester.tap(find.text('검색·필터 초기화'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Black Earbuds'));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Black Earbuds')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Black Earbuds'));
     await tester.pumpAndSettle();
     expect(find.byType(ItemDetailScreen), findsOneWidget);
@@ -101,34 +107,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<DropdownButtonFormField<ItemType>>(
-            find.byType(DropdownButtonFormField<ItemType>),
+          .widget<SegmentedButton<ItemType>>(
+            find.byType(SegmentedButton<ItemType>),
           )
-          .initialValue,
-      ItemType.found,
+          .selected,
+      {ItemType.found},
     );
-    await tester.enterText(find.widgetWithText(TextFormField, '물품명'), '파란 이어폰');
+    await tester.enterText(find.byKey(const ValueKey('item-물품명')), '파란 이어폰');
     await tester.tap(find.byType(DropdownButtonFormField<ItemCategory>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('전자기기').last);
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, '장소'),
-      '테스트 보관 장소',
-    );
+    await tester.enterText(find.byKey(const ValueKey('item-장소')), '테스트 보관 장소');
     await tester.ensureVisible(find.text('날짜 선택'));
     await tester.tap(find.text('날짜 선택'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(TextFormField, '특징 설명'));
+    await tester.ensureVisible(find.byKey(const ValueKey('item-특징 설명')));
+    await tester.enterText(find.byKey(const ValueKey('item-특징 설명')), '파란 케이스');
+    await tester.ensureVisible(find.byKey(const ValueKey('item-보관·인계 방법')));
     await tester.enterText(
-      find.widgetWithText(TextFormField, '특징 설명'),
-      '파란 케이스',
-    );
-    await tester.ensureVisible(find.widgetWithText(TextFormField, '보관·인계 방법'));
-    await tester.enterText(
-      find.widgetWithText(TextFormField, '보관·인계 방법'),
+      find.byKey(const ValueKey('item-보관·인계 방법')),
       '테스트 담당자에게 확인해 주세요.',
     );
     await tester.ensureVisible(find.text('등록하기'));

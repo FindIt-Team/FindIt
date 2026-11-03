@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_router.dart';
+import '../../../app/app_theme.dart';
+import '../../../app/design_widgets.dart';
+import '../widgets/item_card.dart';
 import '../../../core/app_exception.dart';
 import '../../../core/async_action.dart';
 import '../item.dart';
@@ -65,7 +68,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     builder: (context, _) => PopScope(
       canPop: !_action.isBusy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('물품 상세')),
+        appBar: AppBar(
+          title: const Text('물품 상세'),
+          leading: const DesignBackButton(),
+        ),
         body: SafeArea(
           child: Column(
             children: [
@@ -129,50 +135,186 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ),
                       );
                     }
-                    final date = item.occurredAt.toUtc().add(
-                      const Duration(hours: 9),
-                    );
-                    return ListView(
-                      padding: const EdgeInsets.all(24),
+                    final mine = item.authorId == widget.currentUserId;
+                    final open = item.status == ItemStatus.open;
+                    final busy = _action.isBusy || _confirming;
+                    return Column(
                       children: [
-                        Text(
-                          '${item.type.label} · ${item.category.label} · ${item.statusLabel}',
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          item.title,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 16),
-                        Text('장소: ${item.location}'),
-                        Text('날짜: ${date.year}.${date.month}.${date.day}'),
-                        const SizedBox(height: 24),
-                        const Text('특징 설명'),
-                        Text(item.description),
-                        const SizedBox(height: 24),
-                        Text(
-                          item.type == ItemType.lost ? '연락받는 방법' : '보관·인계 방법',
-                        ),
-                        Text(item.handoffInfo),
-                        const SizedBox(height: 24),
-                        Text('작성자: ${item.authorNickname}'),
-                        if (item.status == ItemStatus.completed) ...[
-                          const SizedBox(height: 16),
-                          const Text('반환 완료된 물품이에요.'),
-                        ],
-                        if (item.authorId == widget.currentUserId) ...[
-                          const SizedBox(height: 24),
-                          ItemActions(
-                            item: item,
-                            busy: _action.isBusy || _confirming,
-                            onEdit: () => Navigator.of(context).pushNamed<bool>(
-                              AppRouter.itemForm,
-                              arguments: item.id,
-                            ),
-                            onDelete: () => _manage(delete: true),
-                            onComplete: () => _manage(delete: false),
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                            children: [
+                              Row(
+                                children: [
+                                  ItemBadge(
+                                    item.type.label,
+                                    highlight: item.type == ItemType.found,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    item.category.label,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                item.title,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: 16),
+                              _Information('map_pin', item.location),
+                              const SizedBox(height: 8),
+                              _Information(
+                                'calendar',
+                                '${itemDate(item.occurredAt)} ${item.type.label}',
+                              ),
+                              const SizedBox(height: 20),
+                              Text(item.description),
+                              const SizedBox(height: 20),
+                              Row(
+                                children: [
+                                  const DesignIcon('author', size: 16),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      item.authorNickname,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  if (mine)
+                                    const Text(
+                                      '  · 내가 쓴 게시글',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.muted,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.type == ItemType.lost
+                                          ? '연락받는 방법'
+                                          : '보관·인계 방법',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(item.handoffInfo),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.brandSoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.statusLabel,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            open
+                                                ? mine
+                                                      ? '돌려줬다면 상태를 바꿔주세요.'
+                                                      : '연락·인계 안내를 확인해주세요.'
+                                                : '반환 완료된 물품이에요.',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (mine && open) ...[
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: FilledButton(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: Colors.white,
+                                            minimumSize: const Size(0, 40),
+                                            textStyle: const TextStyle(
+                                              fontFamily: 'NotoSansKR',
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          onPressed: busy
+                                              ? null
+                                              : () => _manage(delete: false),
+                                          child: const Text('반환 완료 처리'),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
+                        if (mine)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+                            child: Row(
+                              children: [
+                                if (open) ...[
+                                  Expanded(
+                                    child: FilledButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => Navigator.of(context)
+                                                .pushNamed<bool>(
+                                                  AppRouter.itemForm,
+                                                  arguments: item.id,
+                                                ),
+                                      child: const Text('수정'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                ],
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _manage(delete: true),
+                                    child: const Text('삭제'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     );
                   },
@@ -183,5 +325,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
       ),
     ),
+  );
+}
+
+class _Information extends StatelessWidget {
+  const _Information(this.icon, this.text);
+  final String icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      DesignIcon(icon, size: 16),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 13, color: AppTheme.muted),
+        ),
+      ),
+    ],
   );
 }
