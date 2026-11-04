@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:findit/app/find_it_app.dart';
@@ -7,6 +9,7 @@ import 'package:findit/features/items/controllers/item_form_controller.dart';
 import 'package:findit/features/items/item.dart';
 import 'package:findit/features/items/item_draft.dart';
 import 'package:findit/features/items/screens/item_detail_screen.dart';
+import 'package:findit/features/items/screens/item_form_screen.dart';
 
 import '../../support/fake_auth_service.dart';
 import '../../support/fake_item_service.dart';
@@ -150,6 +153,106 @@ void main() {
     expect(service.ids.length, 2);
     expect(service.ids[0], service.ids[1]);
   });
+
+  testWidgets('저장 지연은 중복 제출·뒤로 가기를 막고 실패 후 입력을 보존해 재시도한다', (tester) async {
+    final auth = FakeAuthService(user: _user);
+    final items = _DeferredSaveService();
+    addTearDown(auth.close);
+    addTearDown(items.close);
+    await tester.pumpWidget(
+      FindItApp(
+        itemService: items,
+        initializeFirebase: () async {},
+        initializeServices: () async => auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _openAndFillFoundForm(tester);
+    await tester.tap(find.text('등록하기'));
+    await tester.pump();
+    expect(items.attempts, 1);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '저장 중…'))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('저장 중…'));
+    await tester.pageBack();
+    await tester.pump(const Duration(seconds: 11));
+    expect(find.byType(ItemFormScreen), findsOneWidget);
+    expect(items.attempts, 1);
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pump();
+    expect(
+      find.text('저장 확인이 지연되고 있어요. 새 글을 만들지 않고 결과를 기다리고 있어요.'),
+      findsOneWidget,
+    );
+    expect(find.text('게시글을 등록했어요.'), findsNothing);
+
+    items.first.completeError(
+      const AppException(AppErrorCode.unavailable, '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemFormScreen), findsOneWidget);
+    expect(find.text('인터넷 연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 1200));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('item-물품명')))
+          .controller!
+          .text,
+      '파란 이어폰',
+    );
+    await tester.tap(find.text('등록하기'));
+    await tester.pumpAndSettle();
+    expect(items.attempts, 2);
+    expect(items.ids[0], items.ids[1]);
+    expect(find.byType(ItemFormScreen), findsNothing);
+    expect(find.text('파란 이어폰'), findsOneWidget);
+    expect(find.text('게시글을 등록했어요.'), findsOneWidget);
+  });
+}
+
+Future<void> _openAndFillFoundForm(WidgetTester tester) async {
+  await tester.tap(find.text('습득물 등록'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const ValueKey('item-물품명')), '파란 이어폰');
+  await tester.tap(find.byType(DropdownButtonFormField<ItemCategory>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('전자기기').last);
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const ValueKey('item-장소')), '테스트 보관 장소');
+  await tester.ensureVisible(find.text('날짜 선택'));
+  await tester.tap(find.text('날짜 선택'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('확인'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const ValueKey('item-특징 설명')));
+  await tester.enterText(find.byKey(const ValueKey('item-특징 설명')), '파란 케이스');
+  await tester.ensureVisible(find.byKey(const ValueKey('item-보관·인계 방법')));
+  await tester.enterText(
+    find.byKey(const ValueKey('item-보관·인계 방법')),
+    '테스트 담당자에게 확인해 주세요.',
+  );
+}
+
+class _DeferredSaveService extends FakeItemService {
+  final first = Completer<void>();
+  final ids = <String?>[];
+  int attempts = 0;
+  @override
+  Future<String> create({
+    required String authorId,
+    required ItemDraft draft,
+    String? itemId,
+  }) async {
+    attempts++;
+    ids.add(itemId);
+    if (attempts == 1) await first.future;
+    return super.create(authorId: authorId, draft: draft, itemId: itemId);
+  }
 }
 
 class _FailOnceService extends FakeItemService {

@@ -68,6 +68,40 @@ flutter run -t tool/live_permission_probe.dart \
 
 두 인증 계정의 등록·수정·교차 검색/조회·내 글 분리·반환 완료·삭제 결과를 실제 앱과 서버에서 확인했다. 타인 글 수정·완료·삭제는 실제 비관리자 클라이언트에서 서버 거절을 확인했다. 일반 앱으로 복구했으며 추가 토큰이나 관리자 계정을 만들지 않았다.
 
-이번 시연은 iOS Simulator에서 진행했다. Android 실기기와 네트워크 끊김·저장 지연 시나리오는 별도 검증이 필요하다. 직접 수행하지 않은 최종 메일 인증/확인·삭제 클릭은 사용자 확인 또는 이후 상태 관찰로 구분했다.
+이번 교차 계정 시연은 iOS Simulator에서 진행했다. 직접 수행하지 않은 최종 메일 인증/확인·삭제 클릭은 사용자 확인 또는 이후 상태 관찰로 구분했다. Android 실기기는 사용자가 이번 검증 범위에서 제외했다.
+
+## 네트워크 장애·복구 (2026-11-04)
+
+- 실제 iOS Firestore SDK에서 `disableNetwork()` 후 캐시 출처 표시와 기존 게시글 보존을 확인했다. 서버 전용 상세 조회는 연결 오류로 전달됐다.
+- 이 환경에서 `disableNetwork()`만으로는 트랜잭션 저장이 차단되지 않았다. 해당 시도를 실제 통신 장애 검증의 성공으로 간주하지 않았으며, 생성된 임시 문서는 정리했다.
+- `tool/firestore_fault_proxy.mjs`를 사용해 검증용 SDK의 Firestore 통신에만 gRPC `UNAVAILABLE`를 주입했다. 프록시는 127.0.0.1의 28080·28081 포트에만 바인딩하며 정상 모드의 전달 대상은 인증서를 검증하는 `firestore.googleapis.com` TLS 연결로 고정했다. 인증 정보·본문은 저장하거나 출력하지 않는다. 시스템 Wi-Fi나 다른 앱의 연결 설정은 바꾸지 않았다.
+- `tool/live_network_probe.dart`에서 실제 로그인 세션과 ItemService·ItemFormController로 장애 시 저장 실패, 성공 ID 미설정, busy 해제와 오류 전달을 확인했다. 복구 후 같은 문서 ID로 저장됐고, 반복 저장에도 서버 문서는 1개이며 문서 생성 시각이 유지됐다.
+- 검증 도구의 온라인 전환이 불필요하게 정상 연결을 초기화하던 문제를 수정했다. 최종 재검증에서는 이전 임시 문서와 현재 임시 문서 모두 정리됐고, 별도 서버 조회에서도 해당 테스트 위치의 문서가 0개였다.
+- 검증 후 일반 `lib/main.dart` 앱으로 다시 실행하고 프록시를 종료했다. 기본 연결과 로그인 세션을 복구했다.
+- 화면 위젯 테스트를 추가해 저장 10초 초과 안내, 중복 제출·뒤로 가기 차단, 실패 시 입력 보존, 동일 ID 재시도와 최종 성공 안내를 확인했다. 전체 Flutter 테스트 62개와 정적 분석이 통과했다.
+
+재현 명령(iOS Simulator 전용):
+
+```sh
+FINDIT_FIRESTORE_FAULT_PROXY=1 node tool/firestore_fault_proxy.mjs
+# 별도 터미널에서 인증된 검증 계정이 로그인된 시뮬레이터에 실행
+flutter run -t tool/live_network_probe.dart --dart-define=FINDIT_LIVE_NETWORK_PROBE=true
+# 검증 후 일반 앱으로 복구한 다음 프록시 종료
+flutter run -t lib/main.dart
+```
+
+중단된 이전 실행의 임시 문서를 정리할 때만 정확한 테스트 제목을 `FINDIT_NETWORK_CLEANUP_TITLE`로 지정할 수 있다. 제목 형식·단일 문서·전용 테스트 위치·현재 사용자 소유권이 모두 맞아야 삭제한다. 일반 게시글을 정리 대상으로 사용하지 않는다.
+
+위 결과는 실제 SDK와 서버의 오류·복구 경로를 검증한 것이다. 물리적인 통신망 단절, Android 휴대폰의 비행기 모드·절전·백그라운드 전환은 아직 검증하지 않았다.
+
+## Android 빌드·초기 실행 (2026-11-04)
+
+- 실제 Android 휴대폰은 연결되지 않았으며, 사용자가 실기기 없이 가능한 검증을 선택했다.
+- 최신 일반 앱의 `flutter build apk --debug --no-pub`가 통과했다. 결과는 `build/app/outputs/flutter-apk/app-debug.apk`다.
+- 기존 Medium Phone AVD는 내부 저장 공간 부족으로 APK 설치가 실패했다. 기존 데이터 정리를 수행하지 않고 `/private/tmp/findit-avd-home`에 별도 임시 AVD를 생성했다.
+- 설치된 도구가 Android 36.1 이미지의 임시 AVD 메타데이터를 `target=android-0`으로 생성했고, 실행 시 HVF 비활성화 경고와 느린 부팅을 관찰했다. 임시 `.ini`의 기본 API 정보를 `android-36`으로 수정한 뒤 같은 36.1 이미지로 경고 없이 정상 부팅됐다. 이미지와 사용자 기존 AVD 설정은 수정하지 않았다.
+- 임시 ARM64 가상 기기에서 부팅 완료와 `/data` 여유 공간을 확인하고 일반 `lib/main.dart`를 빌드·설치·실행했다. 해당 FindIt 프로세스 로그에서 `Firebase ready: project=findit-340bc`와 `Firebase initialization completed`를 확인했고 Flutter 미처리 예외·Android FATAL EXCEPTION은 관찰되지 않았다.
+- 이 검증은 Android 빌드·설치·초기 실행 범위다. Android에서 실계정 가입·로그인·메일 인증·게시글 시연, 화면·키보드 시각 검수 및 실기기 동작은 이번 결과에 포함하지 않는다.
+- 검증 후 임시 가상 기기를 종료하고 이번에 만든 임시 AVD의 이미지·메타데이터를 정리했다. 기존 AVD 데이터는 유지했다.
 
 계정 비밀번호·토큰·UID는 이 문서에 기록하지 않는다.

@@ -2,7 +2,7 @@
 
 기준: 사용자 제공 FindIt 기획서의 P0, 필수 화면·예외·권한·MVP 완료 조건, 이후 추가된 이메일 인증 요구.
 
-이 문서는 구현 위치를 지정한다. 구조 파일·기존 상태 처리 코드가 있다는 사실이 기능 완성을 뜻하지 않는다. Firebase Core 초기화와 인증 SDK·인증 화면은 구현했다. 게시글 저장·조회 SDK·등록 폼과 Firestore 사용자 문서 동기화를 구현했다. 관리 버튼·확인창도 구현했다. 실제 서버 인증과 메일 수신은 별도 확인이 필요하다.
+이 문서는 구현 위치를 지정한다. 구조 파일·기존 상태 처리 코드가 있다는 사실이 기능 완성을 뜻하지 않는다. Firebase Core 초기화와 인증 SDK·인증 화면, 게시글 저장·조회·관리와 사용자 문서 동기화를 구현했다. 2026-11-04 실메일 인증과 두 계정의 게시글 흐름, 실제 서버 권한 거절 및 iOS SDK 통신 장애·복구를 검증했다. 환경과 직접 관찰 범위는 [실서버 검증 기록](live-verification.md)을 따른다. 아래의 2026-11-03 상태는 당시 이력이며 Android 실기기 검증은 남아 있다.
 
 표에서 auth/, items/, profile/은 lib/features/ 아래 경로다. Service는 기능별 하나만 사용한다. 복잡한 상태는 Controller, 단순한 UI 상태는 Screen에서 처리한다. 아래 표는 구현 계획을 포함하며 미래 파일은 기능 구현 시 추가한다.
 
@@ -67,7 +67,7 @@
 | Figma 화면 반영·UI 컴포넌트 | 각 Screen, 필요 시 만드는 items/widgets, lib/app/app_theme.dart, 실제 에셋 추가 시 assets/. 원본 Figma와 미구현 폼은 별도 구현 단계 |
 | 소스·README·데이터/권한 명세·시연·사용자 테스트 기록 | README.md, docs/architecture.md, docs/design-spec.md, 본 문서. 실제 결과 기록은 측정 후 추가 |
 
-로컬 firestore.rules는 이메일 인증·작성자·필드·상태 전환 규칙을 구현하고 Emulator에서 검증했다. 실제 프로젝트에는 배포하지 않았다.
+firestore.rules는 이메일 인증·작성자·필드·상태 전환 규칙을 구현하고 Emulator에서 검증했으며, 실제 프로젝트에 배포해 소스 일치와 타인 변경 거절을 확인했다.
 
 ## 선택 기능과 제외 범위
 
@@ -101,7 +101,7 @@ AuthService의 실제 SDK 호출, 가입·로그인·메일 인증·로그아웃
 - 사용자 문서 동기화·부분 실패 복구, LOST/FOUND 등록·목록·복합 검색·상세·내 게시글을 연결했다.
 - 캐시 출처와 빈 캐시 안내, 서버 저장 확인, 같은 ID 재시도와 저장 지연 안내를 추가했다.
 - ItemService와 연결한 상세/내 글 관리 버튼·확인창을 구현했다. 본인 OPEN 글 수정·완료, 본인 글 삭제와 상태 충돌 복구를 제공한다.
-- Flutter 61개 테스트와 실제 demo-findit Emulator 테스트 10개(Auth 2개·Firestore 규칙 8개)를 사용한다. firebase_tests는 이제 실행 가능한 테스트 폴더다. integration_test의 실기기 계획은 아직 미구현이다.
+- Flutter 62개 테스트와 실제 demo-findit Emulator 테스트 10개(Auth 2개·Firestore 규칙 8개)를 사용한다. firebase_tests는 이제 실행 가능한 테스트 폴더다. integration_test의 실기기 계획은 아직 미구현이다.
 - 실제 프로젝트는 Firestore API 비활성화/미사용 403 응답을 확인했다. DB 생성/활성화·규칙 적용 뒤 실계정·실기기 검증이 필요하다. 규칙 배포와 실서버 쓰기는 수행하지 않았다.
 - 사진 P1·Figma 세부 디자인·운영 승인·시연 결과물 요구는 그대로 유지한다.
 

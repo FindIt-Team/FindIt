@@ -2,6 +2,8 @@
 
 프로젝트 경로: /Users/yubin/StudioProjects/FindIt-Repo/FE
 
+최신 상태(2026-11-04): 서울 Standard 기본 Firestore DB 생성과 규칙 배포, 이메일·비밀번호 로그인 활성화와 중복 이메일 금지, 실메일 인증·프로필 저장·두 계정의 게시글 검증을 완료했다. 이전 403·404 기록은 초기 설정 전 이력이다. iOS SDK의 통신 장애·복구 검증과 저장 지연 UI 검증도 완료했으며, 환경별 확인 범위는 [실서버 검증 기록](live-verification.md)을 기준으로 한다. 결제 연결은 비활성화 상태다.
+
 - Firebase 프로젝트: findit-340bc
 - Android applicationId·namespace: com.example.findit
 - iOS 최소 지원 버전: 15.0 (현재 Firebase Apple SDK 요구사항).
@@ -68,7 +70,7 @@ npm --prefix firebase_tests ci
 firebase emulators:exec --config firebase.emulators.json --only auth,firestore --project demo-findit 'npm --prefix firebase_tests test'
 ```
 
-- Flutter: 61개 테스트. 기존 인증·초기화·탐색 검증 보존.
+- Flutter: 62개 테스트. 기존 인증·초기화·탐색 검증 보존.
 - 실제 Emulator: 10개 시나리오(Auth 2개·Firestore 규칙 8개) 통과. Auth 포트 19099·Firestore 포트 18180, demo-findit 프로젝트만 사용하며 실서버와 분리했다.
 - 테스트 SDK는 firebase와 @firebase/rules-unit-testing을 사용한다. 취약한 전이 의존성을 피하도록 gRPC를 수정 버전 1.14.7로 고정했으며 npm install의 감사 결과는 취약점 0건이다.
 - Android debug APK 빌드 성공. 정적 분석·포맷 검사도 통과했다. 이번 단계의 실제 기기·실서버 CRUD 검증은 수행하지 않았다.
@@ -90,4 +92,4 @@ iPhone 시뮬레이터의 시작 오류는 iOS Firebase 옵션 누락과 기존 
 
 ## Spark 기본 인증 전환 (2026-11-03)
 
-SMTP·숫자 인증번호·Cloud Functions 코드를 제거하고 기본 Auth 가입/링크 검증으로 전환했다. 메일 인증을 프로필 저장보다 먼저 수행한다. 현재 검증은 Flutter 61개, Auth Emulator 2개, Firestore 규칙 8개이며 실제 메일 수신이나 실서버 규칙 배포를 완료한 것으로 간주하지 않는다. Billing API의 읽기 전용 조회에서 결제 연결 비활성화를 확인했으며 결제 설정은 바꾸지 않았다. Authentication 설정 API는 404로 확인하지 못했다. 세부 정책과 콘솔 확인 사항은 [이메일 인증 안내](email-verification.md)를 따른다.
+SMTP·숫자 인증번호·Cloud Functions 코드를 제거하고 기본 Auth 가입/링크 검증으로 전환했다. 메일 인증을 프로필 저장보다 먼저 수행한다. 현재 검증은 Flutter 62개, Auth Emulator 2개, Firestore 규칙 8개이며 실제 메일 수신이나 실서버 규칙 배포를 완료한 것으로 간주하지 않는다. Billing API의 읽기 전용 조회에서 결제 연결 비활성화를 확인했으며 결제 설정은 바꾸지 않았다. Authentication 설정 API는 404로 확인하지 못했다. 세부 정책과 콘솔 확인 사항은 [이메일 인증 안내](email-verification.md)를 따른다.
