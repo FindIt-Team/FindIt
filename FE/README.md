@@ -19,7 +19,7 @@ Firebase Authentication 기본 이메일·비밀번호 가입과 이메일 인�
 
 ## 실제 Firebase 검증 상태
 
-2026-11-04 기준 findit-340bc의 서울 Standard 기본 Firestore DB 생성과 보안 규칙 배포를 완료했다. 이메일·비밀번호 로그인 활성화와 이메일당 하나의 계정 정책을 확인했다. 실제 가입·메일 수신·링크 인증 후 홈 진입과 서버 프로필 저장을 확인했다. 두 실계정의 게시글 교차 검증은 남아 있다. 최신 결과는 [이메일 인증 기록](docs/email-verification.md), 설정 절차는 [Firebase 설정](docs/firebase-setup.md)을 참고한다.
+2026-11-04 기준 findit-340bc의 서울 Standard 기본 Firestore DB 생성과 보안 규칙 배포를 완료했다. 이메일·비밀번호 로그인 활성화와 이메일당 하나의 계정 정책을 확인했다. 실제 가입·메일 수신·링크 인증 후 홈 진입과 서버 프로필 저장, 두 실계정의 게시글 교차 검증을 완료했다. 실제 비관리자 클라이언트에서 타인 글 수정·완료·삭제의 서버 거절도 확인했다. iOS Simulator 기준이며 Android 실기기·네트워크 예외 검증은 남아 있다. [실서버 검증 기록](docs/live-verification.md), [이메일 인증 기록](docs/email-verification.md), [Firebase 설정](docs/firebase-setup.md)을 참고한다.
 
 ## 실행
 

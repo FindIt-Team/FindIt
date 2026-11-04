@@ -7,7 +7,7 @@
 - `findit-340bc`의 Firestore API를 활성화했다.
 - 사용자 선택에 따라 서울 `asia-northeast3`에 `(default)` DB를 생성했다. Standard / Native mode이며 결제 연결은 비활성화(`billingEnabled: false`) 상태다.
 - `firebase deploy --only firestore:rules --project findit-340bc --non-interactive`로 규칙을 배포했고, 활성 릴리스의 소스가 로컬 `firestore.rules`와 일치함을 API로 확인했다.
-- 배포 전 Auth·Firestore Emulator 테스트 10개가 통과했다. 게시글의 실서버 교차 계정 검증은 아직 수행하지 않았다.
+- 배포 전 Auth·Firestore Emulator 테스트 10개가 통과했다. 이후 두 실계정으로 게시글 등록·수정·교차 조회·완료·삭제 결과를 확인하고, 일반 클라이언트의 타인 글 수정·완료·삭제 요청이 서버에서 거절됨을 확인했다. [실서버 검증 기록](live-verification.md)에 환경과 직접 관찰 범위를 구분했다.
 - Authentication 초기 설정 후 사용자 승인으로 이메일·비밀번호 로그인을 활성화했다. 서버에서 `enabled: true`, `passwordRequired: true`, `allowDuplicateEmails: false`, `subtype: FIREBASE_AUTH`를 확인했다. 비밀번호 없는 이메일 링크 로그인과 Identity Platform 업그레이드는 사용하지 않는다.
 - 실제 가입에서 인증 발송 팝업과 미인증 상태의 확인 거절을 앱에서 관찰했다. 사용자가 실제 메일 수신·링크 인증 완료를 확인했고, 이후 앱의 홈 진입과 마이페이지 계정 표시를 관찰했다. 최종 확인 버튼 클릭 자체는 사용자가 진행해 자동 조작으로 관찰하지 않았다.
 - 해당 계정만 읽기 전용으로 조회해 이메일 인증 완료, 이메일 일치 계정 1개, Firestore 프로필 존재, Auth와 닉네임 일치 및 가입 시각 저장을 확인했다. 프로필 필드는 `nickname`, `createdAt`뿐이다. 비밀번호·토큰·UID는 검증 기록에 남기지 않는다.
