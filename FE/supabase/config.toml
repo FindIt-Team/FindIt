@@ -1,0 +1,6 @@
+project_id = "gptlqmfktwccqchwkmmj"
+
+# This endpoint verifies Firebase RS256 ID tokens itself, including issuer,
+# audience, expiry and email_verified. Supabase JWTs are not accepted here.
+[functions.item-photos]
+verify_jwt = false

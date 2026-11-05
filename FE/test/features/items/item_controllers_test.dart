@@ -19,6 +19,96 @@ ItemDraft draft(String title, ItemCategory category) => ItemDraft(
 );
 
 void main() {
+  test('30개씩 더 보고 전체 제목 검색·필터 변경·정렬 변경 시 범위를 재설정한다', () async {
+    final service = FakeItemService(
+      items: [
+        for (var i = 0; i < 65; i++)
+          Item(
+            id: '$i',
+            authorId: 'a',
+            type: ItemType.found,
+            category: i == 0 ? ItemCategory.clothing : ItemCategory.wallet,
+            title: i == 0 ? 'Needle' : 'Wallet $i',
+            description: '검증 물품',
+            location: '검증 장소',
+            handoffInfo: '검증용',
+            status: ItemStatus.open,
+            occurredAt: DateTime.utc(2020),
+            createdAt: DateTime.utc(2026).add(Duration(days: i)),
+            updatedAt: DateTime.utc(2026),
+          ),
+      ],
+    );
+    addTearDown(service.close);
+    final model = ItemListController(service)..start();
+    addTearDown(model.dispose);
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items, hasLength(30));
+    expect(model.items.first.id, '64');
+    expect(model.hasMore, isTrue);
+    await model.loadMore();
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items, hasLength(60));
+    await model.loadMore();
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items, hasLength(65));
+    expect(model.hasMore, isFalse);
+    model.setFilters(query: 'needle');
+    await Future<void>.delayed(const Duration(milliseconds: 370));
+    expect(model.items.single.id, '0');
+    expect(model.hasMore, isFalse);
+    model.setFilters(category: ItemCategory.clothing);
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items.single.id, '0');
+    model.setFilters();
+    model.setSort(ItemSort.oldest);
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items, hasLength(30));
+    expect(model.items.first.id, '0');
+    expect(model.hasMore, isTrue);
+  });
+  test('최신순·과거순은 등록 시각을 기준으로 정렬하고 필터·갱신 후에도 유지된다', () async {
+    Item sample(String id, int year, ItemCategory category) => Item(
+      id: id,
+      authorId: 'a',
+      type: ItemType.found,
+      category: category,
+      title: 'Black $id',
+      description: '테스트 물품',
+      location: '테스트 장소',
+      handoffInfo: '검증용',
+      status: ItemStatus.open,
+      occurredAt: DateTime.utc(2020),
+      createdAt: DateTime.utc(year),
+      updatedAt: DateTime.utc(year),
+    );
+    final service = FakeItemService(
+      items: [
+        sample('new', 2026, ItemCategory.electronics),
+        sample('b', 2025, ItemCategory.wallet),
+        sample('a', 2025, ItemCategory.electronics),
+      ],
+    );
+    addTearDown(service.close);
+    final model = ItemListController(service)..start();
+    addTearDown(model.dispose);
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items.map((item) => item.id), ['new', 'a', 'b']);
+    model.setFilters(query: 'black', category: ItemCategory.electronics);
+    model.setSort(ItemSort.oldest);
+    expect(model.items.map((item) => item.id), ['a', 'new']);
+    model.setFilters(query: 'black');
+    expect(model.sort, ItemSort.oldest);
+    expect(model.items.map((item) => item.id), ['a', 'b', 'new']);
+    await service.complete('a');
+    await Future<void>.delayed(Duration.zero);
+    expect(model.items.map((item) => item.id), ['b', 'new']);
+    await model.retry();
+    await Future<void>.delayed(Duration.zero);
+    expect(model.sort, ItemSort.oldest);
+    expect(model.items.map((item) => item.id), ['b', 'new']);
+  });
+
   test('잘못된 입력은 외부 저장 요청 전에 거절한다', () async {
     final service = FakeItemService();
     addTearDown(service.close);
@@ -111,5 +201,6 @@ class _ControlledItemService extends FakeItemService {
   late Stream<ItemPage> Function() watch;
 
   @override
-  Stream<ItemPage> watchItems({String? authorId}) => watch();
+  Stream<ItemPage> watchItems({String? authorId, ItemListQuery? options}) =>
+      watch();
 }

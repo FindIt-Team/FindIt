@@ -38,7 +38,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(order, ['firebase', 'services']);
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
   });
 
   testWidgets('초기화 실패 시 Service에 진입하지 않고 재시도할 수 있다', (tester) async {
@@ -60,13 +60,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('앱을 시작하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
     expect(serviceLoads, 0);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
 
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
     expect(attempts, 2);
     expect(serviceLoads, 1);
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
   });
 
   testWidgets('초기화 이후 Service 구성에 실패해도 오류 화면을 표시한다', (tester) async {
@@ -82,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('앱을 시작하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
   });
 
   testWidgets('Firebase 초기화만으로 인증된 화면을 만들지 않는다', (tester) async {
@@ -91,7 +91,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('앱을 시작할 준비가 되지 않았어요.'), findsOneWidget);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
   });
 
   testWidgets('앱 위젯을 다시 빌드해도 초기화와 Service 구성을 반복하지 않는다', (tester) async {
@@ -124,6 +124,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(firebaseCalls, 1);
     expect(serviceCalls, 1);
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
   });
 }

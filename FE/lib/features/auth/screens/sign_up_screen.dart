@@ -57,10 +57,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
           appBar: AppBar(
             title: const Text('회원가입'),
             centerTitle: true,
-            leading: IconButton(
-              tooltip: '뒤로',
-              onPressed: busy ? null : widget.onLogin,
-              icon: const DesignIcon('arrow_left'),
+            leading: DesignBackButton(
+              enabled: !busy,
+              onPressed: widget.onLogin,
             ),
           ),
           bottomNavigationBar: SafeArea(

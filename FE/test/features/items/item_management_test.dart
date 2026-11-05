@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:findit/features/items/widgets/category_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:findit/app/find_it_app.dart';
 import 'package:findit/core/app_exception.dart';
@@ -113,12 +114,17 @@ void main() {
     await detail(tester);
     await tapAction(tester, '수정');
     expect(
-      tester
-          .widget<DropdownButtonFormField<ItemCategory>>(
-            find.byType(DropdownButtonFormField<ItemCategory>),
-          )
-          .initialValue,
+      tester.widget<ItemCategoryField>(find.byType(ItemCategoryField)).value,
       ItemCategory.electronics,
+    );
+    await tester.tap(find.byKey(const ValueKey('item-category-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-wallet')));
+    await tester.pumpAndSettle();
+    expect(find.text('카테고리 선택'), findsNothing);
+    expect(
+      tester.widget<ItemCategoryField>(find.byType(ItemCategoryField)).value,
+      ItemCategory.wallet,
     );
     await tester.enterText(find.byKey(const ValueKey('item-물품명')), '수정한 이어폰');
     await tapAction(tester, '변경사항 저장');
@@ -126,6 +132,7 @@ void main() {
     expect(find.byType(ItemDetailScreen), findsOneWidget);
     await tester.ensureVisible(find.text('수정한 이어폰'));
     expect(find.text('수정한 이어폰'), findsOneWidget);
+    expect(find.text('지갑·카드'), findsOneWidget);
     expect(find.text('변경사항을 저장했어요.'), findsOneWidget);
   });
 
@@ -222,7 +229,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '삭제'));
     await tester.pumpAndSettle();
-    expect(find.text('내가 남긴 물품 기록이에요.'), findsOneWidget);
+    expect(find.text('내가 남긴 물품 기록이에요.'), findsNothing);
+    expect(find.text('어떤 물건을 찾고 있나요?'), findsOneWidget);
     expect(find.text('게시글을 삭제했어요.'), findsOneWidget);
     expect(find.text('목록에서 수정한 물품'), findsNothing);
   });

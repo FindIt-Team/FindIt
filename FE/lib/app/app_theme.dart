@@ -5,6 +5,7 @@ class AppTheme {
   AppTheme._();
   static const brandColor = Color(0xFFFFA66B);
   static const brandSoft = Color(0xFFFFF2E8);
+  static const brandAccent = brandColor;
   static const ink = Color(0xFF242424);
   static const muted = Color(0xFF737373);
   static const hint = Color(0xFFA3A3A3);
@@ -24,6 +25,25 @@ class AppTheme {
       error: Color(0xFFD92D20),
     ),
     scaffoldBackgroundColor: Colors.white,
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: ink,
+      elevation: 2,
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      contentTextStyle: const TextStyle(
+        fontFamily: 'NotoSansKR',
+        fontSize: 13,
+        height: 1.5,
+        fontWeight: FontWeight.w500,
+        color: Colors.white,
+      ),
+      showCloseIcon: false,
+    ),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) =>
+          const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+    ),
     textTheme: const TextTheme(
       headlineLarge: TextStyle(
         fontSize: 28,
@@ -124,12 +144,21 @@ class AppTheme {
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
       selectedColor: brandSoft,
-      side: const BorderSide(color: border),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected) ? brandColor : border,
+        ),
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       labelStyle: const TextStyle(
         fontFamily: 'NotoSansKR',
         fontSize: 12,
         color: muted,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontFamily: 'NotoSansKR',
+        fontSize: 12,
+        color: ink,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       showCheckmark: false,

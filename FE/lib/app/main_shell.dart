@@ -64,7 +64,7 @@ class _MainShellState extends State<MainShell> {
                 fontFamily: 'NotoSansKR',
                 fontSize: 11,
                 color: states.contains(WidgetState.selected)
-                    ? AppTheme.ink
+                    ? AppTheme.brandAccent
                     : AppTheme.muted,
                 fontWeight: states.contains(WidgetState.selected)
                     ? FontWeight.w700
@@ -78,16 +78,30 @@ class _MainShellState extends State<MainShell> {
                 setState(() => _selectedIndex = index),
             destinations: const [
               NavigationDestination(
-                icon: DesignIcon('home', size: 21),
-                selectedIcon: DesignIcon('home_active', size: 21),
+                icon: DesignIcon('home', size: 21, color: AppTheme.muted),
+                selectedIcon: DesignIcon(
+                  'home',
+                  size: 21,
+                  color: AppTheme.brandAccent,
+                ),
                 label: '홈',
               ),
               NavigationDestination(
-                icon: DesignIcon('files', size: 21),
+                icon: DesignIcon('post', size: 19.5, color: AppTheme.muted),
+                selectedIcon: DesignIcon(
+                  'post',
+                  size: 19.5,
+                  color: AppTheme.brandAccent,
+                ),
                 label: '내 게시글',
               ),
               NavigationDestination(
-                icon: DesignIcon('user', size: 21),
+                icon: DesignIcon('user', size: 21.5, color: AppTheme.muted),
+                selectedIcon: DesignIcon(
+                  'user',
+                  size: 21.5,
+                  color: AppTheme.brandAccent,
+                ),
                 label: '마이페이지',
               ),
             ],

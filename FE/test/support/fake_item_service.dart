@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:findit/features/items/item_service.dart';
 import 'package:findit/features/items/item.dart';
 import 'package:findit/features/items/item_draft.dart';
+import 'package:findit/features/items/item_photo.dart';
 
 /// 테스트 전용 메모리 저장소. Firebase 서버 권한을 흉내 내지 않는다.
 class FakeItemService implements ItemService {
@@ -30,6 +31,13 @@ class FakeItemService implements ItemService {
   void _emit() => _changes.add(List.unmodifiable(_items.values));
 
   @override
+  Future<String> uploadPhoto(String itemId, SelectedItemPhoto photo) async =>
+      'a/$itemId/${photo.hash}.${photo.contentType == 'image/png' ? 'png' : 'jpg'}';
+
+  @override
+  Future<String> photoUrl(String path) async => 'https://example.com/$path';
+
+  @override
   String newItemId() {
     String id;
     do {
@@ -39,13 +47,34 @@ class FakeItemService implements ItemService {
   }
 
   @override
-  Stream<ItemPage> watchItems({String? authorId}) => _watchAll().map(
-    (items) => ItemPage(
-      items: items
-          .where((item) => authorId == null || item.authorId == authorId)
-          .toList(),
-    ),
-  );
+  Stream<ItemPage> watchItems({
+    String? authorId,
+    ItemListQuery? options,
+  }) => _watchAll().map((items) {
+    final filtered = items
+        .where(
+          (item) =>
+              (authorId == null || item.authorId == authorId) &&
+              (options?.onlyOpen != true || item.status == ItemStatus.open) &&
+              (options?.type == null || item.type == options!.type) &&
+              (options?.category == null || item.category == options!.category),
+        )
+        .toList();
+    if (options != null) {
+      filtered.sort((a, b) {
+        final result = options.oldestFirst
+            ? a.createdAt.compareTo(b.createdAt)
+            : b.createdAt.compareTo(a.createdAt);
+        return result == 0 ? a.id.compareTo(b.id) : result;
+      });
+    }
+    return ItemPage(
+      items: options?.limit == null
+          ? filtered
+          : filtered.take(options!.limit!).toList(),
+      hasMore: options?.limit != null && filtered.length > options!.limit!,
+    );
+  });
 
   @override
   Stream<Item?> watchItem(String itemId) => _watchAll().map((items) {
@@ -70,6 +99,7 @@ class FakeItemService implements ItemService {
     final now = DateTime.now();
     _items[id] = Item(
       id: id,
+      imagePath: draft.imagePath,
       authorId: authorId,
       type: draft.type,
       category: draft.category,
@@ -101,6 +131,7 @@ class FakeItemService implements ItemService {
     createdAt: item.createdAt,
     updatedAt: DateTime.now(),
     imageUrl: item.imageUrl,
+    imagePath: draft == null ? item.imagePath : draft.imagePath,
   );
 
   @override

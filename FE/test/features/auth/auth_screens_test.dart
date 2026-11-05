@@ -81,7 +81,7 @@ void main() {
     auth.fail = false;
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
     expect(auth.emailsSent, 0);
     expect(auth.syncCalls, 2);
   });
@@ -125,10 +125,10 @@ void main() {
     expect(auth.syncCalls, 0);
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('인증 링크를 보냈어요'), findsOneWidget);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
     expect(auth.syncCalls, 1);
     expect(find.byType(Dialog), findsNothing);
     await tester.tap(find.text('마이페이지'));
@@ -137,7 +137,8 @@ void main() {
     expect(find.text('a@example.com'), findsOneWidget);
     await tester.tap(find.text('내 게시글 보기'));
     await tester.pumpAndSettle();
-    expect(find.text('내가 남긴 물품 기록이에요.'), findsOneWidget);
+    expect(find.text('내가 남긴 물품 기록이에요.'), findsNothing);
+    expect(find.text('어떤 물건을 찾고 있나요?'), findsOneWidget);
     await tester.tap(find.text('마이페이지'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('로그아웃'));
@@ -160,7 +161,7 @@ void main() {
       'a@example.com',
     );
     expect(find.text('로그인으로'), findsNothing);
-    await tester.tap(find.byTooltip('뒤로'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('로그인'), findsOneWidget);
     expect(find.text('가입하기'), findsNothing);
@@ -203,7 +204,7 @@ void main() {
     expect(find.text('인증 링크를 보냈어요'), findsOneWidget);
     expect(auth.emailsSent, 1);
     expect(auth.syncCalls, 0);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
     expect(find.text('메일의 인증 링크를 누른 뒤 다시 확인해 주세요.'), findsOneWidget);
@@ -230,7 +231,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.currentUser?.id, 'a');
     expect(auth.currentUser?.nickname, '학생');
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
   });
 }
 

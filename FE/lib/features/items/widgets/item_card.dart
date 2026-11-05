@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_theme.dart';
 import '../item.dart';
+import '../item_service.dart';
+import 'item_photo_view.dart';
 
 class ItemBadge extends StatelessWidget {
   const ItemBadge(this.label, {super.key, this.highlight = false});
@@ -37,10 +39,12 @@ class ItemCard extends StatelessWidget {
     required this.item,
     required this.onTap,
     this.actions,
+    this.itemService,
   });
   final Item item;
   final VoidCallback onTap;
   final Widget? actions;
+  final ItemService? itemService;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -67,18 +71,26 @@ class ItemCard extends StatelessWidget {
                       color: AppTheme.surface,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(
-                      switch (item.category) {
-                        ItemCategory.electronics => Icons.devices_outlined,
-                        ItemCategory.wallet =>
-                          Icons.account_balance_wallet_outlined,
-                        ItemCategory.clothing => Icons.checkroom_outlined,
-                        ItemCategory.lifestyle => Icons.inventory_2_outlined,
-                        ItemCategory.other => Icons.category_outlined,
-                      },
-                      color: AppTheme.hint,
-                      size: 30,
-                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: item.imagePath != null && itemService != null
+                        ? ItemPhotoView(
+                            path: item.imagePath!,
+                            service: itemService!,
+                          )
+                        : Icon(
+                            switch (item.category) {
+                              ItemCategory.electronics =>
+                                Icons.devices_outlined,
+                              ItemCategory.wallet =>
+                                Icons.account_balance_wallet_outlined,
+                              ItemCategory.clothing => Icons.checkroom_outlined,
+                              ItemCategory.lifestyle =>
+                                Icons.inventory_2_outlined,
+                              ItemCategory.other => Icons.category_outlined,
+                            },
+                            color: AppTheme.hint,
+                            size: 30,
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

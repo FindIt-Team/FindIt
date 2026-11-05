@@ -28,12 +28,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
 
     await tester.tap(find.text('내 게시글'));
     await tester.pumpAndSettle();
-    expect(find.text('내가 남긴 물품 기록이에요.'), findsOneWidget);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('내가 남긴 물품 기록이에요.'), findsNothing);
+    expect(find.text('어떤 물건을 찾고 있나요?'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsNothing);
 
     await tester.tap(find.text('마이페이지'));
     await tester.pumpAndSettle();
@@ -41,6 +42,6 @@ void main() {
 
     await tester.tap(find.text('홈'));
     await tester.pumpAndSettle();
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
   });
 }

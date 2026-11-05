@@ -13,7 +13,7 @@ service cloud.firestore {
           'status', 'createdAt', 'updatedAt'])
         && d.keys().hasOnly(['authorId', 'authorNickname', 'type', 'category',
           'title', 'description', 'location', 'occurredAt', 'handoffInfo',
-          'status', 'createdAt', 'updatedAt'])
+          'status', 'createdAt', 'updatedAt', 'imagePath'])
         && d.authorId is string && d.authorId.size() > 0
         && text(d.authorNickname, 2, 10)
         && d.type in ['LOST', 'FOUND']
@@ -23,6 +23,15 @@ service cloud.firestore {
         && text(d.description, 1, 500) && text(d.handoffInfo, 1, 300)
         && d.occurredAt is timestamp && d.occurredAt <= request.time
         && d.createdAt is timestamp && d.updatedAt is timestamp;
+    }
+
+    function validPhoto(d, itemId) {
+      return !('imagePath' in d) || d.imagePath == null
+        || (d.imagePath is string && d.imagePath.size() <= 400
+          && d.imagePath.split('/').size() == 3
+          && d.imagePath.split('/')[0] == d.authorId
+          && d.imagePath.split('/')[1] == itemId
+          && d.imagePath.split('/')[2].matches('[a-f0-9]{64}\\.(jpg|png)'));
     }
 
     match /users/{uid} {
@@ -41,7 +50,7 @@ service cloud.firestore {
 
     match /items/{itemId} {
       allow read: if verified();
-      allow create: if verified() && validItem(request.resource.data)
+      allow create: if verified() && validItem(request.resource.data) && validPhoto(request.resource.data, itemId)
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.authorNickname ==
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.nickname
@@ -49,13 +58,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if verified() && resource.data.authorId == request.auth.uid
-        && resource.data.status == 'OPEN' && validItem(request.resource.data)
+        && resource.data.status == 'OPEN' && validItem(request.resource.data) && validPhoto(request.resource.data, itemId)
         && request.resource.data.updatedAt == request.time
         && (
           (request.resource.data.status == 'OPEN'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'type', 'category', 'title', 'description', 'location',
-              'occurredAt', 'handoffInfo', 'updatedAt'
+              'occurredAt', 'handoffInfo', 'imagePath', 'updatedAt'
             ]))
           || (request.resource.data.status == 'COMPLETED'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))

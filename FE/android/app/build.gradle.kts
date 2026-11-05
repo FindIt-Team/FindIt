@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -7,6 +9,20 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val releaseKeyFile = rootProject.file("key.properties")
+val releaseKeys = Properties().apply {
+    if (releaseKeyFile.exists()) releaseKeyFile.inputStream().use { load(it) }
+}
+val hasReleaseKeys = releaseKeyFile.exists()
+val requireReleaseSigning = providers.gradleProperty("findit.requireReleaseSigning")
+    .map(String::toBoolean).getOrElse(false)
+if (requireReleaseSigning && !hasReleaseKeys) {
+    throw GradleException("정식 배포 서명이 필요합니다. android/key.properties를 설정하세요.")
+}
+fun releaseKey(name: String): String = releaseKeys.getProperty(name)
+    ?.takeIf { it.isNotBlank() }
+    ?: throw GradleException("android/key.properties의 $name 값을 설정하세요.")
 
 android {
     namespace = "com.example.findit"
@@ -30,11 +46,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeys) {
+            create("release") {
+                storeFile = rootProject.file(releaseKey("storeFile"))
+                storePassword = releaseKey("storePassword")
+                keyAlias = releaseKey("keyAlias")
+                keyPassword = releaseKey("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Test APKs keep the existing certificate until a release key is configured.
+            signingConfig = signingConfigs.getByName(if (hasReleaseKeys) "release" else "debug")
         }
     }
 }

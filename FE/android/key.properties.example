@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git). Never commit real values or the keystore.
+# storeFile is absolute, or relative to the android directory.
+storeFile=/absolute/path/to/findit-upload.jks
+storePassword=REPLACE_LOCALLY
+keyAlias=findit-upload
+keyPassword=REPLACE_LOCALLY

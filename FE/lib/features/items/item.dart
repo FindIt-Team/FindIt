@@ -43,6 +43,7 @@ class Item {
     required this.createdAt,
     required this.updatedAt,
     this.imageUrl,
+    this.imagePath,
     this.authorNickname = '',
   });
 
@@ -60,6 +61,7 @@ class Item {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? imageUrl;
+  final String? imagePath;
 
   String get statusLabel => switch (status) {
     ItemStatus.completed => '반환 완료',
@@ -68,8 +70,28 @@ class Item {
 }
 
 class ItemPage {
-  ItemPage({required List<Item> items, this.isFromCache = false})
-    : items = List.unmodifiable(items);
+  ItemPage({
+    required List<Item> items,
+    this.isFromCache = false,
+    this.hasMore = false,
+  }) : items = List.unmodifiable(items);
   final List<Item> items;
   final bool isFromCache;
+  final bool hasMore;
+}
+
+class ItemListQuery {
+  const ItemListQuery({
+    this.onlyOpen = false,
+    this.type,
+    this.category,
+    this.oldestFirst = false,
+    this.limit,
+  });
+
+  final bool onlyOpen;
+  final ItemType? type;
+  final ItemCategory? category;
+  final bool oldestFirst;
+  final int? limit;
 }

@@ -6,6 +6,7 @@ import '../../../app/design_widgets.dart';
 import '../auth_service.dart';
 import '../auth_validators.dart';
 import 'sign_up_screen.dart';
+import 'password_reset_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.authService});
@@ -141,7 +142,29 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 24),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppTheme.muted,
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                            onPressed: _action.isBusy
+                                ? null
+                                : () => Navigator.of(context).push<void>(
+                                    MaterialPageRoute(
+                                      builder: (_) => PasswordResetScreen(
+                                        authService: widget.authService,
+                                        initialEmail: _email.text.trim(),
+                                      ),
+                                    ),
+                                  ),
+                            child: const Text('비밀번호를 잊으셨나요?'),
+                          ),
+                        ),
                         FilledButton(
                           onPressed: _action.isBusy ? null : _signIn,
                           child: Text(_action.isBusy ? '로그인 중…' : '로그인'),

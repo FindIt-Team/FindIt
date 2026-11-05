@@ -3,16 +3,33 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_theme.dart';
 
+/// Transient messages share one compact style and replace queued notices.
+void showAppNotice(ScaffoldMessengerState messenger, String message) {
+  messenger
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        content: Text(message),
+      ),
+    );
+}
+
 class DesignIcon extends StatelessWidget {
-  const DesignIcon(this.name, {super.key, this.size = 24});
+  const DesignIcon(this.name, {super.key, this.size = 24, this.color});
   final String name;
   final double size;
+  final Color? color;
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: SvgPicture.asset(
       'assets/figma/$name.svg',
       excludeFromSemantics: true,
+      colorFilter: color == null
+          ? null
+          : ColorFilter.mode(color!, BlendMode.srcIn),
     ),
   );
 }
@@ -79,13 +96,16 @@ class FieldLabel extends StatelessWidget {
 }
 
 class DesignBackButton extends StatelessWidget {
-  const DesignBackButton({super.key, this.onPressed});
+  const DesignBackButton({super.key, this.onPressed, this.enabled = true});
   final VoidCallback? onPressed;
+  final bool enabled;
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-    onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
-    icon: const DesignIcon('arrow_left'),
+    onPressed: enabled
+        ? onPressed ?? () => Navigator.of(context).maybePop()
+        : null,
+    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
   );
 }
 

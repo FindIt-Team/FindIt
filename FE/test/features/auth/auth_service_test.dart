@@ -19,6 +19,28 @@ void main() {
   });
   tearDown(() => sdk.close());
 
+  test('비밀번호 재설정은 세션을 바꾸지 않고 이메일만 정리한다', () async {
+    sdk.user = _SdkUser(sdk);
+    final before = service.currentUser!.id;
+    await service.sendPasswordResetEmail(' a@example.com ');
+    expect(sdk.lastEmail, 'a@example.com');
+    expect(service.currentUser!.id, before);
+    expect(sdk.createCalls, 0);
+    sdk.failure = 'user-not-found';
+    await service.sendPasswordResetEmail('missing@example.com');
+    sdk.failure = 'network-request-failed';
+    await expectLater(
+      service.sendPasswordResetEmail('a@example.com'),
+      throwsA(
+        isA<AppException>().having(
+          (e) => e.message,
+          'message',
+          contains('인터넷 연결'),
+        ),
+      ),
+    );
+  });
+
   test('소셜 계정 충돌은 기존 로그인 방법을 안내하고 계정을 새로 만들지 않는다', () async {
     for (final code in [
       'account-exists-with-different-credential',
@@ -214,6 +236,15 @@ class _AuthSdk extends Fake implements FirebaseAuth {
   Future<void> signOut() async {
     user = null;
     changes.add(null);
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    ActionCodeSettings? actionCodeSettings,
+  }) async {
+    _checkFailure();
+    lastEmail = email;
   }
 
   Future<void> close() => changes.close();

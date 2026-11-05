@@ -2,7 +2,7 @@ import {test, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {initializeApp, deleteApp} from 'firebase/app';
-import {getAuth, connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, applyActionCode, reload, getIdTokenResult} from 'firebase/auth';
+import {getAuth, connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, applyActionCode, reload, getIdTokenResult, sendPasswordResetEmail, verifyPasswordResetCode, confirmPasswordReset} from 'firebase/auth';
 
 // Never use the production project or deliver real mail in this suite.
 const host = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -42,4 +42,27 @@ test('Firebase 기본 인증 링크 적용 후 reload·토큰 갱신에 인증 �
   await reload(user);
   assert.equal(user.emailVerified, true);
   assert.equal((await getIdTokenResult(user, true)).claims.email_verified, true);
+});
+
+test('재설정 링크 적용 후 기존 비밀번호는 거절되고 같은 계정으로 새 비밀번호 로그인된다', async () => {
+  const email = `reset-${randomUUID()}@example.com`;
+  const {user} = await createUserWithEmailAndPassword(auth, email, 'oldPassword1');
+  const uid = user.uid;
+  await signOut(auth);
+  await sendPasswordResetEmail(auth, email);
+  assert.equal(auth.currentUser, null);
+  const response = await fetch(`http://${host}/emulator/v1/projects/demo-findit/oobCodes`);
+  assert.equal(response.ok, true);
+  const {oobCodes} = await response.json();
+  const reset = oobCodes.find(c => c.email === email && c.requestType === 'PASSWORD_RESET');
+  assert.ok(reset?.oobCode);
+  assert.equal(await verifyPasswordResetCode(auth, reset.oobCode), email);
+  await assert.rejects(confirmPasswordReset(auth, 'invalid-reset-link', 'newPassword1'));
+  await confirmPasswordReset(auth, reset.oobCode, 'newPassword1');
+  await assert.rejects(confirmPasswordReset(auth, reset.oobCode, 'anotherPassword1'));
+  await assert.rejects(signInWithEmailAndPassword(auth, email, 'oldPassword1'));
+  const login = await signInWithEmailAndPassword(auth, email, 'newPassword1');
+  assert.equal(login.user.uid, uid);
+  // Possession of a valid reset link also proves mailbox ownership in Firebase.
+  assert.equal(login.user.emailVerified, true);
 });

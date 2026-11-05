@@ -8,6 +8,7 @@ class FakeAuthService implements AuthService {
   FakeAuthService({AppUser? user}) : _user = user;
   AppUser? _user;
   int emailsSent = 0;
+  final resetEmails = <String>[];
   final _changes = StreamController<AppUser?>.broadcast(sync: true);
 
   @override
@@ -67,6 +68,11 @@ class FakeAuthService implements AuthService {
   @override
   Future<void> sendVerificationEmail() async {
     emailsSent++;
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    resetEmails.add(email.trim());
   }
 
   @override

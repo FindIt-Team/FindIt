@@ -105,3 +105,21 @@ flutter run -t lib/main.dart
 - 검증 후 임시 가상 기기를 종료하고 이번에 만든 임시 AVD의 이미지·메타데이터를 정리했다. 기존 AVD 데이터는 유지했다.
 
 계정 비밀번호·토큰·UID는 이 문서에 기록하지 않는다.
+
+## 테스트 자료 정리·테스트 배포 APK (2026-11-05)
+
+- 전용 테스트 제목과 위치가 일치하는 `TEST ONLY - FOUND EARPHONES 1104` 문서 1건을 백업하고, 갱신 시각 조건을 적용해 삭제했다. 첨부 사진은 없었다. 삭제 후 items 컬렉션의 테스트 문서와 전체 문서는 모두 0건이다. 사용자 계정·프로필은 삭제하지 않았다.
+- 일반 앱의 release APK 빌드와 APK v2 서명 검증에 성공했다. 버전 1.0.0(1), applicationId `com.example.findit`이며 release 최적화 빌드에도 현재 Android Debug 인증서를 사용하므로 테스트 배포용이다.
+- 별도 임시 Android ARM64 가상 기기에 해당 APK를 설치하고 초기 실행·Firebase 초기화 성공을 확인했다. 해당 실행 로그에서 FATAL EXCEPTION과 Flutter 미처리 예외는 관찰되지 않았다. 검증 후 임시 가상 기기를 종료했다.
+- 사용자가 APK 직접 테스트를 선택했으므로 Android 로그인 이후 기능 검증은 진행하지 않았다. 실기기 가입·인증·사진 선택/전송·게시글 변경·재실행 검증은 남아 있다.
+- release 빌드는 성공했으나 Kotlin 메타데이터 호환 진단이 출력됐다. 후속 Gradle lint 단독 실행은 기본 JDK 25.0.4 환경에서 실패해 진단 원인을 확정하지 못했다. 정식 배포 전 JDK/Gradle/Kotlin/lint 도구 조합 점검이 필요하다.
+- APK SHA-256: `87125a3c6dc4e949f2b1a0861f9693225f75dfee46f310f285398c33411014c0`.
+
+이후 남은 작업 요청으로 비밀번호 재설정·목록 조회 범위 확장·정식 서명 연결 설정을 추가했다. Gradle 8.14.4와 lint 9.4.1 적용 후 메타데이터 진단 없이 최종 release APK 빌드와 서명 검증을 통과했다. 조회 인덱스 31개 READY 및 서버 읽기 조회 조합을 확인했고, 사용자 승인 후 Supabase SQL Editor에서 사진 0개·0바이트와 비공개/JPG·PNG/5MiB 버킷 설정을 확인했다. 상세 결과와 새 APK 해시는 [배포 준비](release-readiness.md)를 따른다.
+
+
+## 사진 업로드 추가 검증 (2026-11-04)
+
+Firebase Spark를 유지하면서 Supabase Free 프로젝트의 비공개 findit-item-photos 버킷과 item-photos Edge Function을 연결했다. 사용자 승인 후 legacy Supabase JWT 검사 대신 함수의 Firebase RS256 검증을 적용했다. Firestore 사진 경로 규칙을 Emulator에서 확인한 뒤 실제 프로젝트에 배포했다.
+
+기존 iOS 인증 완료 세션으로 `tool/live_photo_probe.dart`의 명시적 debug 플래그를 실행했다. 자체 생성한 PNG와 새 게시글만 사용했으며 업로드·중복 없는 재시도·Firestore 저장·서명 다운로드 바이트 일치·교체·제거·권한 거절을 확인했다. 게시글 삭제와 Storage 버킷의 빈 파일 목록도 확인했다. 기존 타인 습득 게시글은 변경하지 않았다. 세부 동작·사용량·정리 한계는 [사진 업로드](photo-upload.md)를 따른다.

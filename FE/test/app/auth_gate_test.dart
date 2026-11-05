@@ -27,7 +27,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('앱을 시작할 준비가 되지 않았어요.'), findsOneWidget);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
   });
 
   testWidgets('로그인과 이메일 인증 상태에 따라 화면을 바꾼다', (tester) async {
@@ -53,11 +53,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(EmailVerificationScreen), findsOneWidget);
-    expect(find.text('최근 등록된 물품'), findsNothing);
+    expect(find.text('등록된 물품'), findsNothing);
 
     auth.setUser(verifiedUser);
     await tester.pumpAndSettle();
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
     navigator.pushNamed(AppRouter.itemDetail, arguments: 'item-1');
@@ -96,7 +96,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(ItemDetailScreen), findsNothing);
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
     expect(navigator.mounted, isFalse);
   });
   testWidgets('시스템 뒤로 가기는 내부 상세 화면에서 목록으로 돌아간다', (tester) async {
@@ -116,6 +116,6 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(ItemDetailScreen), findsNothing);
-    expect(find.text('최근 등록된 물품'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsOneWidget);
   });
 }

@@ -82,6 +82,16 @@ class AuthService {
   Future<void> sendVerificationEmail() =>
       _request(() => _requireUser().sendEmailVerification());
 
+  Future<void> sendPasswordResetEmail(String email) => _request(() async {
+    final address = email.trim();
+    try {
+      await _auth.sendPasswordResetEmail(email: address);
+    } on FirebaseAuthException catch (error) {
+      // 계정 존재 여부를 노출하지 않는다. 네트워크·요청 제한 오류는 재시도 안내한다.
+      if (error.code != 'user-not-found') rethrow;
+    }
+  });
+
   Future<void> reloadUser() => _changeUser(() async {
     final user = _requireUser();
     _requiresTokenRefreshUid = user.uid;

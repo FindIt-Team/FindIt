@@ -119,3 +119,17 @@ test('미인증 작성자도 본인 글 수정·삭제·완료와 인증 플래�
   await assertFails(updateDoc(doc(unverified, 'users', 'a'), {email_verified: true}));
   await assertFails(updateDoc(doc(unverified, 'users', 'a'), {emailVerified: true}));
 });
+
+test('사진 경로는 본인·현재 게시글의 JPG/PNG만 허용하며 제거와 기존 글 수정을 지원한다', async () => {
+  const owner = await create();
+  const ref = doc(owner, 'items', 'one');
+  const valid = `a/one/${'a'.repeat(64)}.jpg`;
+  await assertSucceeds(updateDoc(ref, { imagePath: valid, updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(db('b'), 'items', 'one')));
+  for (const imagePath of [true, '', `b/one/${'a'.repeat(64)}.jpg`, `a/two/${'a'.repeat(64)}.jpg`, `a/one/${'a'.repeat(64)}.svg`, 'https://example.com/a.jpg', `a/one/${'a'.repeat(64)}Xjpg`]) {
+    await assertFails(updateDoc(ref, { imagePath, updatedAt: serverTimestamp() }));
+  }
+  await assertFails(updateDoc(doc(db('b'), 'items', 'one'), {imagePath: null, updatedAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(ref, {imagePath: null, updatedAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(ref, { title: '사진 제거 후 수정', updatedAt: serverTimestamp() }));
+});

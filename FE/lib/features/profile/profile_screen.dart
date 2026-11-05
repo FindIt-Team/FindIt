@@ -92,7 +92,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: EdgeInsets.symmetric(vertical: 20),
                 child: Row(
                   children: [
-                    DesignIcon('profile_files', size: 22),
+                    DesignIcon('post', size: 22),
                     SizedBox(width: 12),
                     Expanded(
                       child: Text('내 게시글 보기', style: TextStyle(fontSize: 16)),

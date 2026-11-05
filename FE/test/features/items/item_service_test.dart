@@ -7,7 +7,7 @@ import 'package:findit/features/items/item.dart';
 import 'package:findit/features/items/item_draft.dart';
 import 'package:findit/features/items/item_service.dart';
 
-ItemDraft _draft({String title = '검은 지갑'}) => ItemDraft(
+ItemDraft _draft({String title = '검은 지갑', String? imagePath}) => ItemDraft(
   type: ItemType.lost,
   category: ItemCategory.wallet,
   title: title,
@@ -15,9 +15,67 @@ ItemDraft _draft({String title = '검은 지갑'}) => ItemDraft(
   location: '테스트 장소',
   occurredAt: DateTime.utc(2020),
   handoffInfo: '테스트 공용 채널에서 확인해 주세요.',
+  imagePath: imagePath,
 );
 
 void main() {
+  test('서버 필터 후 조회 범위를 적용하고 동일 시각 경계에서도 안정적으로 정렬한다', () async {
+    final db = FakeFirebaseFirestore();
+    final session = _Session()..user = _User();
+    final service = ItemService(firestore: db, auth: session);
+    for (var i = 0; i < 65; i++) {
+      final id = i.toString().padLeft(3, '0');
+      await service.create(
+        authorId: 'a',
+        itemId: id,
+        draft: _draft(title: '물품 $id'),
+      );
+      await db.collection('items').doc(id).update({
+        'createdAt': Timestamp.fromDate(
+          DateTime.utc(2026).add(Duration(days: i ~/ 2)),
+        ),
+      });
+    }
+    await service.complete('064');
+    final first = await service
+        .watchItems(options: const ItemListQuery(onlyOpen: true, limit: 30))
+        .first;
+    expect(first.items, hasLength(30));
+    expect(first.hasMore, isTrue);
+    expect(first.items.first.id, '062');
+    expect(first.items[1].id, '063');
+    final more = await service
+        .watchItems(options: const ItemListQuery(onlyOpen: true, limit: 60))
+        .first;
+    expect(more.items.take(30).map((i) => i.id), first.items.map((i) => i.id));
+    expect(more.hasMore, isTrue);
+    final oldest = await service
+        .watchItems(
+          options: const ItemListQuery(
+            onlyOpen: true,
+            oldestFirst: true,
+            limit: 30,
+          ),
+        )
+        .first;
+    expect(oldest.items.first.id, '000');
+    final all = await service
+        .watchItems(options: const ItemListQuery(onlyOpen: true, limit: 90))
+        .first;
+    expect(all.items, hasLength(64));
+    expect(all.hasMore, isFalse);
+    final filtered = await service
+        .watchItems(
+          options: const ItemListQuery(
+            onlyOpen: true,
+            category: ItemCategory.clothing,
+            limit: 30,
+          ),
+        )
+        .first;
+    expect(filtered.items, isEmpty);
+    expect(filtered.hasMore, isFalse);
+  });
   late FakeFirebaseFirestore db;
   late _Session auth;
   late ItemService service;
@@ -92,6 +150,36 @@ void main() {
       _draft().handoffInfo,
     );
     expect(await service.watchItem('missing').first, isNull);
+  });
+
+  test('사진 경로 저장·조회·제거와 다른 작성자/게시글 경로 차단', () async {
+    final path = 'a/one/${'a' * 64}.jpg';
+    await service.create(
+      authorId: 'a',
+      itemId: 'one',
+      draft: _draft(imagePath: path),
+    );
+    expect((await service.getItem('one'))!.imagePath, path);
+    await service.update(
+      itemId: 'one',
+      draft: _draft(title: '사진 유지', imagePath: path),
+    );
+    expect((await service.getItem('one'))!.imagePath, path);
+    for (final invalid in [
+      'b/one/${'a' * 64}.jpg',
+      'a/two/${'a' * 64}.jpg',
+      'a/one/${'a' * 64}Xjpg',
+    ]) {
+      await expectLater(
+        service.update(
+          itemId: 'one',
+          draft: _draft(imagePath: invalid),
+        ),
+        throwsA(isA<AppException>()),
+      );
+    }
+    await service.update(itemId: 'one', draft: _draft());
+    expect((await service.getItem('one'))!.imagePath, isNull);
   });
 
   test('잘못된 저장 데이터는 누락시키지 않고 형식 오류로 전달한다', () async {

@@ -10,6 +10,7 @@ class ItemDraft {
     required this.location,
     required this.occurredAt,
     required this.handoffInfo,
+    this.imagePath,
   });
 
   final ItemType type;
@@ -19,4 +20,16 @@ class ItemDraft {
   final String location;
   final DateTime occurredAt;
   final String handoffInfo;
+  final String? imagePath;
+
+  ItemDraft withImagePath(String? path) => ItemDraft(
+    type: type,
+    category: category,
+    title: title,
+    description: description,
+    location: location,
+    occurredAt: occurredAt,
+    handoffInfo: handoffInfo,
+    imagePath: path,
+  );
 }

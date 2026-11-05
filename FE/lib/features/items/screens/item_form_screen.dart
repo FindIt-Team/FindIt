@@ -1,8 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../../app/app_theme.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import '../item_photo.dart';
+import '../widgets/item_photo_field.dart';
 import '../../../app/design_widgets.dart';
+import '../widgets/category_picker.dart';
+import '../widgets/item_type_selector.dart';
+import '../widgets/item_date_field.dart';
 
 import '../../../core/text_validators.dart';
 import '../../../core/app_exception.dart';
@@ -18,11 +24,13 @@ class ItemFormScreen extends StatefulWidget {
     required this.authorId,
     this.initialType = ItemType.lost,
     this.itemId,
+    this.photoPicker,
   });
   final ItemService itemService;
   final String authorId;
   final ItemType initialType;
   final String? itemId;
+  final ItemPhotoPicker? photoPicker;
 
   @override
   State<ItemFormScreen> createState() => _ItemFormScreenState();
@@ -42,11 +50,50 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   bool _delayed = false;
   late bool _loading = widget.itemId != null;
   AppException? _loadError;
+  late final _photoPicker =
+      widget.photoPicker ??
+      ItemPhotoPicker(ownerId: widget.authorId, itemId: widget.itemId);
+  SelectedItemPhoto? _photo;
+  String? _imagePath;
+  String? _photoError;
+  bool _pickingPhoto = false;
+
+  Future<void> _pickPhoto({bool recover = false}) async {
+    if (_pickingPhoto || _controller.action.isBusy) return;
+    setState(() {
+      _pickingPhoto = true;
+      if (!recover) _photoError = null;
+    });
+    try {
+      final photo = recover
+          ? await _photoPicker.recover()
+          : await _photoPicker.pick();
+      if (mounted && photo != null) {
+        setState(() {
+          _photo = photo;
+          _imagePath = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _photoError = error is PlatformException
+              ? '사진을 열지 못했어요. 기기 설정에서 사진 접근 권한을 확인해 주세요.'
+              : AppException.from(error).message,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     if (widget.itemId != null) _load();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _pickPhoto(recover: true);
+    }
   }
 
   Future<void> _load() async {
@@ -68,6 +115,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       if (!mounted) return;
       final day = item.occurredAt.toUtc().add(const Duration(hours: 9));
       setState(() {
+        _imagePath = item.imagePath;
         _type = item.type;
         _category = item.category;
         _title.text = item.title;
@@ -87,23 +135,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now().toUtc().add(const Duration(hours: 9));
-    final today = DateTime(now.year, now.month, now.day);
-    final selected = await showDatePicker(
-      context: context,
-      cancelText: '취소',
-      confirmText: '확인',
-      helpText: '날짜 선택',
-      initialDate: _date ?? today,
-      firstDate: DateTime(2000),
-      lastDate: today,
-    );
-    if (selected != null && mounted) setState(() => _date = selected);
-  }
-
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_pickingPhoto || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     setState(() => _delayed = false);
     _delayTimer?.cancel();
@@ -114,6 +147,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     final saved = await _controller.save(
       authorId: widget.authorId,
       itemId: widget.itemId,
+      photo: _photo,
       draft: ItemDraft(
         type: _type,
         category: _category!,
@@ -126,6 +160,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
           date.day,
         ).subtract(const Duration(hours: 9)),
         handoffInfo: _handoff.text,
+        imagePath: _imagePath,
       ),
     );
     _delayTimer?.cancel();
@@ -136,20 +171,15 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       final messenger = ScaffoldMessenger.of(context);
       // false는 편집 중 상태 충돌, true는 저장 성공, null은 취소다.
       Navigator.of(context).pop(false);
-      messenger.clearSnackBars();
-      messenger.showSnackBar(
-        SnackBar(content: Text(_controller.action.error!.message)),
-      );
+      showAppNotice(messenger, _controller.action.error!.message);
       return;
     }
     if (saved) {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
-      messenger.clearSnackBars();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(widget.itemId == null ? '게시글을 등록했어요.' : '변경사항을 저장했어요.'),
-        ),
+      showAppNotice(
+        messenger,
+        widget.itemId == null ? '게시글을 등록했어요.' : '변경사항을 저장했어요.',
       );
     }
   }
@@ -192,13 +222,14 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _controller.action,
     builder: (context, _) {
-      final busy = _controller.action.isBusy;
+      final busy = _controller.action.isBusy || _pickingPhoto;
       return PopScope(
         canPop: !busy,
         child: Scaffold(
           appBar: AppBar(
             title: Text(widget.itemId == null ? '물품 등록' : '물품 수정'),
-            leading: const DesignBackButton(),
+            centerTitle: true,
+            leading: DesignBackButton(enabled: !busy),
           ),
           body: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -222,152 +253,73 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                           child: ListView(
                             padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                             children: [
-                              SegmentedButton<ItemType>(
-                                segments: [
-                                  for (final type in ItemType.values)
-                                    ButtonSegment(
-                                      value: type,
-                                      label: Text(type.label),
-                                    ),
-                                ],
-                                selected: {_type},
-                                onSelectionChanged: busy
+                              ItemTypeSelector(
+                                value: _type,
+                                onChanged: busy
                                     ? null
-                                    : (selection) => setState(
-                                        () => _type = selection.single,
-                                      ),
-                                style: ButtonStyle(
-                                  backgroundColor:
-                                      WidgetStateProperty.resolveWith(
-                                        (states) =>
-                                            states.contains(
-                                              WidgetState.selected,
-                                            )
-                                            ? AppTheme.brandSoft
-                                            : AppTheme.surface,
-                                      ),
-                                  foregroundColor: const WidgetStatePropertyAll(
-                                    AppTheme.ink,
-                                  ),
-                                  side: WidgetStateProperty.resolveWith(
-                                    (states) => BorderSide(
-                                      color:
-                                          states.contains(WidgetState.selected)
-                                          ? AppTheme.brandColor
-                                          : AppTheme.surface,
-                                    ),
-                                  ),
-                                  shape: WidgetStatePropertyAll(
-                                    RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  minimumSize: const WidgetStatePropertyAll(
-                                    Size(0, 44),
-                                  ),
-                                ),
+                                    : (type) => setState(() => _type = type),
+                              ),
+                              const SizedBox(height: 16),
+                              ItemPhotoField(
+                                service: widget.itemService,
+                                photo: _photo,
+                                path: _imagePath,
+                                busy: busy,
+                                error: _photoError,
+                                onPick: () => _pickPhoto(),
+                                onRemove: () => setState(() {
+                                  _photo = null;
+                                  _imagePath = null;
+                                  _photoError = null;
+                                }),
                               ),
                               const SizedBox(height: 16),
                               _textField(_title, '물품명', 50),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: FieldLabel(
-                                      '카테고리',
-                                      child:
-                                          DropdownButtonFormField<ItemCategory>(
-                                            initialValue: _category,
-                                            isExpanded: true,
-                                            icon: const DesignIcon(
-                                              'chevron_down',
-                                              size: 18,
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final category = FieldLabel(
+                                    '카테고리',
+                                    child: ItemCategoryField(
+                                      value: _category,
+                                      onChanged: busy
+                                          ? null
+                                          : (category) => setState(
+                                              () => _category = category,
                                             ),
-                                            decoration: const InputDecoration(
-                                              hintText: '선택',
-                                            ),
-                                            items: [
-                                              for (final value
-                                                  in ItemCategory.values)
-                                                DropdownMenuItem(
-                                                  value: value,
-                                                  child: Text(value.label),
-                                                ),
-                                            ],
-                                            onChanged: busy
-                                                ? null
-                                                : (value) => setState(
-                                                    () => _category = value,
-                                                  ),
-                                            validator: (value) => value == null
-                                                ? '카테고리를 선택해 주세요.'
-                                                : null,
-                                          ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: FieldLabel(
-                                      '${_type.label} 날짜',
-                                      child: FormField<DateTime>(
-                                        validator: (_) => _date == null
-                                            ? '날짜를 선택해 주세요.'
-                                            : null,
-                                        builder: (state) => Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            OutlinedButton(
-                                              style: OutlinedButton.styleFrom(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 12,
-                                                    ),
-                                                textStyle: const TextStyle(
-                                                  fontFamily: 'NotoSansKR',
-                                                  fontSize: 13,
-                                                ),
-                                              ),
-                                              onPressed: busy
-                                                  ? null
-                                                  : () async {
-                                                      await _pickDate();
-                                                      if (mounted) {
-                                                        state.didChange(_date);
-                                                      }
-                                                    },
-                                              child: Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      _date == null
-                                                          ? '날짜 선택'
-                                                          : '${_date!.year}.${_date!.month}.${_date!.day}',
-                                                    ),
-                                                  ),
-                                                  const DesignIcon(
-                                                    'calendar',
-                                                    size: 16,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            if (state.hasError)
-                                              Text(
-                                                state.errorText!,
-                                                style: TextStyle(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.error,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
+                                  );
+                                  final date = FieldLabel(
+                                    '${_type.label} 날짜',
+                                    child: ItemDateField(
+                                      value: _date,
+                                      type: _type,
+                                      onChanged: busy
+                                          ? null
+                                          : (date) =>
+                                                setState(() => _date = date),
                                     ),
-                                  ),
-                                ],
+                                  );
+                                  if (constraints.maxWidth < 320) {
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        category,
+                                        const SizedBox(height: 16),
+                                        date,
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: category),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: date),
+                                    ],
+                                  );
+                                },
                               ),
                               const SizedBox(height: 16),
                               _textField(_location, '장소', 80),
