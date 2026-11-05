@@ -19,6 +19,37 @@ ItemDraft draft(String title, ItemCategory category) => ItemDraft(
 );
 
 void main() {
+  test('리뷰: 화면 종료 중 구독 취소 오류도 미처리 예외로 전파하지 않는다', () async {
+    final cancelled = Completer<void>();
+    final stream = StreamController<ItemPage>(onCancel: () => cancelled.future);
+    final service = _ControlledItemService()..watch = () => stream.stream;
+    addTearDown(service.close);
+    addTearDown(stream.close);
+    final model = ItemListController(service)..start();
+    model.dispose();
+    cancelled.completeError(StateError('disposed cancellation failed'));
+    await Future<void>.delayed(Duration.zero);
+  });
+  test('리뷰: 이전 구독 취소 실패가 성공한 새 조회의 오류로 표시되지 않는다', () async {
+    final cancelled = Completer<void>();
+    final old = StreamController<ItemPage>(onCancel: () => cancelled.future);
+    final current = StreamController<ItemPage>();
+    final service = _ControlledItemService()..watch = () => old.stream;
+    addTearDown(service.close);
+    addTearDown(old.close);
+    addTearDown(current.close);
+    final model = ItemListController(service)..start();
+    addTearDown(model.dispose);
+    service.watch = () => current.stream;
+    model.setFilters(category: ItemCategory.wallet);
+    current.add(ItemPage(items: []));
+    await Future<void>.delayed(Duration.zero);
+    expect(model.error, isNull);
+    cancelled.completeError(StateError('old cancellation failed'));
+    await Future<void>.delayed(Duration.zero);
+    expect(model.error, isNull);
+    expect(model.isLoading, isFalse);
+  });
   test('30개씩 더 보고 전체 제목 검색·필터 변경·정렬 변경 시 범위를 재설정한다', () async {
     final service = FakeItemService(
       items: [

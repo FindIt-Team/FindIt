@@ -26,6 +26,7 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   late Stream<AppUser?> _userChanges;
+  int _retryRevision = 0;
 
   @override
   void initState() {
@@ -44,13 +45,29 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<AppUser?>(
-      key: ObjectKey(widget.authService),
+      key: ValueKey((widget.authService, _retryRevision)),
       stream: _userChanges,
       initialData: widget.authService.currentUser,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Scaffold(
-            body: Center(child: Text('로그인 상태를 확인하지 못했어요.')),
+          return Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('로그인 상태를 확인하지 못했어요.'),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _userChanges = widget.authService.userChanges();
+                        _retryRevision++;
+                      }),
+                      child: const Text('다시 시도'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           );
         }
         final user = snapshot.data;

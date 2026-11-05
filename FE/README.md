@@ -46,11 +46,12 @@ npm --prefix firebase_tests ci
 firebase emulators:exec --config firebase.emulators.json --only auth,firestore --project demo-findit 'npm --prefix firebase_tests test'
 ```
 
-Flutter 테스트 84개와 실제 Emulator 테스트 12개(Auth 3개·규칙 9개), 사진 API Deno 테스트 8개를 사용한다. fake_cloud_firestore는 Service 테스트 전용이며 실제 서버 권한 검증은 별도의 Emulator 테스트가 담당한다.
+Flutter 테스트 92개와 실제 Emulator 테스트 12개(Auth 3개·규칙 9개), 사진 API Deno 테스트 8개를 사용한다. fake_cloud_firestore는 Service 테스트 전용이며 실제 서버 권한 검증은 별도의 Emulator 테스트가 담당한다.
 
 ## 문서
 
 - [구조와 책임](docs/architecture.md)
+- [2026-11-05 코드 리뷰·수정·검증](docs/code-review-2026-11-05.md)
 - [필수 요구사항과 구현 위치](docs/requirements-map.md)
 - [Firebase 설정·스키마·검증 상태](docs/firebase-setup.md)
 - [디자인 보완 사양](docs/design-spec.md)

@@ -43,11 +43,11 @@ supabase/operations/photo-storage-audit.sql은 FindIt 전용 버킷의 총 파�
 
 ## 검증 결과
 
-- Flutter 전체 84개 및 Firebase Emulator 12개(Auth 3개·규칙 9개) 통과. 분석 오류 없음, Dart 65개 파일 포맷 변경 없음, git diff --check 통과.
+- 코드 리뷰 후 Flutter 전체 92개, Firebase Emulator 12개(Auth 3개·규칙 9개), Deno 사진 API 8개 통과. 분석 오류 없음, Dart 65개 파일 포맷 변경 없음, git diff --check 통과. 수정 근거는 [코드 리뷰](code-review-2026-11-05.md)를 따른다.
 - 목록 회귀는 65개 데이터의 30→60→65개 확장, 동일 시각 정렬, 완료 글 제외, 첫 조회 범위 밖 제목 검색, 필터/정렬 변경을 검증했다.
 - 갱신한 lint의 release 분석과 Gradle 8.14.4 최종 release APK 빌드 통과. 최종 빌드에 Kotlin 메타데이터 호환 오류는 없었다. 외부 플러그인의 Java unchecked 안내는 남아 있다.
 - production 스크립트와 Gradle 필수 서명 옵션이 키 설정 누락을 거절함을 확인했다. 실제 전용 키로 서명한 결과는 아직 없다.
-- 배포 파일: FindIt-1.0.0-20261105-update.apk, 63,553,664바이트. v2 서명 검증 통과, 현재 인증서는 Android Debug다. SHA-256: 67061d9c4a2cd8b706aa0b49580bdffb60b9480e60945fed3de3304871d847e6.
+- 최신 배포 파일: FindIt-1.0.0-20261105-reviewed.apk, 63,570,048바이트. v2 서명 검증 통과, 현재 인증서는 Android Debug다. SHA-256: 838dae73a6e0adb899f5ffc380c8c862ab6f65f4150ea0b28d00042801e57739.
 - 사용자가 직접 APK 테스트를 선택했으므로 이 최종 APK의 실기기 설치·인증 이후 동작을 대신 검증하지 않았다.
 
 ## 아직 필요한 확인

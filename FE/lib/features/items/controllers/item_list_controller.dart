@@ -132,16 +132,22 @@ class ItemListController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     if (subscription != null) {
-      unawaited(
-        subscription.cancel().catchError((Object error) {
-          if (generation == _generation) _setError(error);
-        }),
-      );
+      unawaited(_cancel(subscription));
     }
     // The generation guard rejects old events; attaching the new query does not
     // depend on an old platform subscription completing cancellation.
     _isRebinding = false;
     if (generation == _generation) start();
+  }
+
+  Future<void> _cancel(StreamSubscription<ItemPage> subscription) async {
+    // Cancellation belongs to the old query, not the new query's result.
+    // Also observe disposal failures so they cannot become unhandled errors.
+    try {
+      await subscription.cancel();
+    } catch (_) {
+      debugPrint('[FindIt] Previous item subscription cancellation failed.');
+    }
   }
 
   void _setError(Object error) {
@@ -182,7 +188,7 @@ class ItemListController extends ChangeNotifier {
     _isDisposed = true;
     _searchTimer?.cancel();
     final subscription = _subscription;
-    if (subscription != null) unawaited(subscription.cancel());
+    if (subscription != null) unawaited(_cancel(subscription));
     super.dispose();
   }
 }

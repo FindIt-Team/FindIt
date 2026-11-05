@@ -1,4 +1,5 @@
 import '../support/fake_item_service.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:findit/app/app_router.dart';
@@ -21,6 +22,24 @@ void main() {
   late FakeItemService items;
   setUp(() => items = FakeItemService());
   tearDown(() => items.close());
+  testWidgets('리뷰: 인증 상태 스트림 실패 후 앱 재시작 없이 다시 연결한다', (tester) async {
+    final auth = _RetryAuthService();
+    addTearDown(auth.close);
+    await tester.pumpWidget(
+      FindItApp(
+        itemService: items,
+        initializeFirebase: () async {},
+        initializeServices: () async => auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('로그인 상태를 확인하지 못했어요.'), findsOneWidget);
+    expect(find.text('등록된 물품'), findsNothing);
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('등록된 물품'), findsOneWidget);
+    expect(auth.attempts, 2);
+  });
   testWidgets('연결 설정 없이는 인증된 홈을 표시하지 않는다', (tester) async {
     await tester.pumpWidget(
       FindItApp(itemService: items, initializeFirebase: () async {}),
@@ -118,4 +137,13 @@ void main() {
     expect(find.byType(ItemDetailScreen), findsNothing);
     expect(find.text('등록된 물품'), findsOneWidget);
   });
+}
+
+class _RetryAuthService extends FakeAuthService {
+  _RetryAuthService() : super(user: verifiedUser);
+  int attempts = 0;
+  @override
+  Stream<AppUser?> userChanges() => ++attempts == 1
+      ? Stream.error(StateError('temporary session stream failure'))
+      : Stream.value(currentUser);
 }

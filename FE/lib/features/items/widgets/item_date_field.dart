@@ -114,7 +114,9 @@ class _DateSheet extends StatefulWidget {
 }
 
 class _DateSheetState extends State<_DateSheet> {
-  late DateTime _selected = widget.initialDate;
+  late DateTime _selected = widget.initialDate.isAfter(widget.today)
+      ? widget.today
+      : DateUtils.dateOnly(widget.initialDate);
   @override
   Widget build(BuildContext context) => Theme(
     data: Theme.of(context).copyWith(
@@ -196,7 +198,9 @@ class _DateSheetState extends State<_DateSheet> {
               key: const ValueKey('item-calendar'),
               initialDate: _selected,
               currentDate: widget.today,
-              firstDate: DateTime(2000),
+              firstDate: DateTime(
+                widget.initialDate.year < 2000 ? widget.initialDate.year : 2000,
+              ),
               lastDate: widget.today,
               onDateChanged: (date) => setState(() => _selected = date),
             ),

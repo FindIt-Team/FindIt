@@ -69,11 +69,14 @@ class ItemPhotoStorage {
           .timeout(const Duration(seconds: 30));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw AppException(
-          AppErrorCode.unavailable,
+          response.statusCode == 409
+              ? AppErrorCode.conflict
+              : AppErrorCode.unavailable,
           switch (response.statusCode) {
             401 || 403 => '사진을 이용할 권한이 없어요. 로그인 상태를 확인해 주세요.',
             413 => '사진은 5MB 이하로 선택해 주세요.',
             415 => 'JPG 또는 PNG 사진을 선택해 주세요.',
+            409 => '게시글에서 사용 중인 사진이에요.',
             429 => '사진 저장 한도에 도달했어요. 잠시 후 다시 시도해 주세요.',
             _ => '사진 요청을 완료하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
           },
@@ -130,9 +133,30 @@ class ItemPhotoStorage {
       (await _request('GET', {'path': path}))['url'] as String;
 
   String _key(String uid) => 'findit.photoCleanup.$uid';
-  Future<Map<String, dynamic>> _pending(String uid) async =>
-      jsonDecode(await _prefs.getString(_key(uid)) ?? '{}')
-          as Map<String, dynamic>;
+  Future<Map<String, dynamic>> _pending(String uid) async {
+    final raw = await _prefs.getString(_key(uid));
+    if (raw == null) return {};
+    final Map<String, dynamic> decoded;
+    try {
+      final value = jsonDecode(raw);
+      if (value is! Map<String, dynamic>) return {};
+      decoded = value;
+    } on FormatException {
+      return {};
+    }
+    final pathPattern = RegExp(
+      '^${RegExp.escape(uid)}/[A-Za-z0-9_-]{1,128}/[a-f0-9]{64}\\.(jpg|png)\$',
+    );
+    return Map.fromEntries(
+      decoded.entries.where((entry) {
+        final readyAt = entry.value;
+        return pathPattern.hasMatch(entry.key) &&
+            readyAt is num &&
+            readyAt.isFinite &&
+            readyAt >= 0;
+      }),
+    );
+  }
 
   Future<void> _queue(String uid, String path, Duration delay) async {
     final paths = await _pending(uid);
@@ -162,11 +186,16 @@ class ItemPhotoStorage {
           }
           try {
             await _request('DELETE', {'path': path}, expectedUserId: uid);
-            paths.remove(path);
-            await _prefs.setString(_key(uid), jsonEncode(paths));
+          } on AppException catch (error) {
+            // A live reference is not garbage. Future edit/delete operations
+            // enqueue it again if it stops being used.
+            if (error.code != AppErrorCode.conflict) break;
           } catch (_) {
-            // Retry on the next list entry/change; never misreport a committed post as failed.
+            // Stop this batch on failure: do not hold uploads behind N timeouts.
+            break;
           }
+          paths.remove(path);
+          await _prefs.setString(_key(uid), jsonEncode(paths));
         }
       });
     } finally {

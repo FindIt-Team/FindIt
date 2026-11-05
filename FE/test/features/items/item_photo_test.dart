@@ -33,6 +33,104 @@ ItemDraft draft({String? path}) => ItemDraft(
 );
 
 void main() {
+  test('리뷰: 정리 통신 실패 시 남은 사진을 보존하고 한 번만 요청한다', () async {
+    final preferences = _MemoryPreferences();
+    var deletes = 0;
+    final photo = SelectedItemPhoto(png);
+    final storage = ItemPhotoStorage(
+      currentUserId: () => 'a',
+      token: () async => 'token',
+      preferences: preferences,
+      client: MockClient((request) async {
+        if (request.method == 'POST') {
+          return http.Response(
+            jsonEncode({'path': 'a/new/${photo.hash}.png'}),
+            200,
+          );
+        }
+        deletes++;
+        return http.Response('{}', 503);
+      }),
+    );
+    for (final id in ['one', 'two', 'three']) {
+      await storage.queueCleanup('a', 'a/$id/${photo.hash}.png');
+    }
+    await storage.retryCleanup('a');
+    expect(deletes, 1);
+    expect(
+      jsonDecode(preferences.values['findit.photoCleanup.a']!),
+      hasLength(3),
+    );
+    expect(
+      await storage.upload('new', photo, ownerId: 'a'),
+      'a/new/${photo.hash}.png',
+    );
+  });
+
+  test('리뷰: 사용 중인 사진의 오래된 정리 기록은 제거하고 다른 사진 정리를 계속한다', () async {
+    final preferences = _MemoryPreferences();
+    final hash = SelectedItemPhoto(png).hash;
+    final live = 'a/live/$hash.png';
+    final unused = 'a/unused/$hash.png';
+    final requests = <String>[];
+    final storage = ItemPhotoStorage(
+      currentUserId: () => 'a',
+      token: () async => 'token',
+      preferences: preferences,
+      client: MockClient((request) async {
+        final path = request.url.queryParameters['path']!;
+        requests.add(path);
+        return http.Response('{}', path == live ? 409 : 200);
+      }),
+    );
+    await storage.queueCleanup('a', live);
+    await storage.queueCleanup('a', unused);
+    await storage.retryCleanup('a');
+    expect(requests, [live, unused]);
+    expect(preferences.values['findit.photoCleanup.a'], '{}');
+  });
+
+  test('리뷰: 손상된 정리 기록이 새 업로드를 막거나 타인 경로 삭제를 유발하지 않는다', () async {
+    final photo = SelectedItemPhoto(png);
+    for (final raw in [
+      'broken JSON',
+      '[]',
+      jsonEncode({
+        'a/bad/${photo.hash}.png': 'invalid time',
+        'b/other/${photo.hash}.png': 0,
+        'a/invalid/photo.png': 0,
+        'a/valid/${photo.hash}.png': 0,
+      }),
+    ]) {
+      final preferences = _MemoryPreferences();
+      preferences.values['findit.photoCleanup.a'] = raw;
+      final deleted = <String>[];
+      final storage = ItemPhotoStorage(
+        currentUserId: () => 'a',
+        token: () async => 'token',
+        preferences: preferences,
+        client: MockClient((request) async {
+          if (request.method == 'POST') {
+            return http.Response(
+              jsonEncode({'path': 'a/new/${photo.hash}.png'}),
+              200,
+            );
+          }
+          deleted.add(request.url.queryParameters['path']!);
+          return http.Response('{}', 200);
+        }),
+      );
+      expect(
+        await storage.upload('new', photo, ownerId: 'a'),
+        'a/new/${photo.hash}.png',
+      );
+      await storage.retryCleanup('a');
+      expect(
+        deleted,
+        raw.startsWith('{') ? ['a/valid/${photo.hash}.png'] : isEmpty,
+      );
+    }
+  });
   test('QA: 토큰 대기 중 계정이 바뀌면 이전 사진을 새 계정으로 보내지 않는다', () async {
     var uid = 'a';
     final requested = Completer<void>();
@@ -187,6 +285,9 @@ void main() {
     final preferences = _MemoryPreferences();
     var fail = true;
     final deleted = <String>[];
+    final hash = SelectedItemPhoto(png).hash;
+    final ownPath = 'a/one/$hash.png';
+    final otherPath = 'b/two/$hash.png';
     ItemPhotoStorage make() => ItemPhotoStorage(
       currentUserId: () => 'a',
       token: () async => 'token-a',
@@ -198,21 +299,15 @@ void main() {
       }),
     );
     final first = make();
-    await first.queueCleanup('a', 'a/one/photo.png');
-    await first.queueCleanup('b', 'b/two/photo.png');
+    await first.queueCleanup('a', ownPath);
+    await first.queueCleanup('b', otherPath);
     await first.retryCleanup('a');
-    expect(
-      preferences.values['findit.photoCleanup.a'],
-      contains('a/one/photo.png'),
-    );
+    expect(preferences.values['findit.photoCleanup.a'], contains(ownPath));
     fail = false;
     await make().retryCleanup('a');
-    expect(deleted, ['a/one/photo.png']);
+    expect(deleted, [ownPath]);
     expect(preferences.values['findit.photoCleanup.a'], '{}');
-    expect(
-      preferences.values['findit.photoCleanup.b'],
-      contains('b/two/photo.png'),
-    );
+    expect(preferences.values['findit.photoCleanup.b'], contains(otherPath));
   });
 
   testWidgets('사진 선택 취소는 미리보기를 유지하고 제거하면 빈 선택창으로 돌아간다', (tester) async {
