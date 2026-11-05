@@ -84,8 +84,6 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 16),
-                    const Text('가입한 이메일로 비밀번호를 다시 설정해 주세요.'),
-                    const SizedBox(height: 24),
                     FieldLabel(
                       '이메일',
                       child: TextFormField(
