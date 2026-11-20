@@ -76,6 +76,37 @@ void main() {
     expect(next['createdAt'], first['createdAt']);
   });
 
+  test('프로필 수정은 Auth와 Firestore에 새 닉네임을 쓰고 가입 시각을 유지한다', () async {
+    sdk.user = _SdkUser(sdk)
+      ..displayName = '학생'
+      ..emailVerified = true;
+    await service.syncProfile();
+    final ref = db.collection('users').doc('uid');
+    final createdAt = (await ref.get()).get('createdAt');
+    final updatedUser = service.userChanges().first;
+    await service.updateProfileNickname(' 지우학생 ');
+    expect((await updatedUser)?.nickname, '지우학생');
+    expect(service.currentUser?.nickname, '지우학생');
+    final profile = await ref.get();
+    expect(profile.get('nickname'), '지우학생');
+    expect(profile.get('createdAt'), createdAt);
+  });
+
+  test('프로필 서버 저장에 실패하면 Auth 닉네임을 복구한다', () async {
+    sdk.user = _SdkUser(sdk)
+      ..displayName = '학생'
+      ..emailVerified = true;
+    final unavailable = AuthService(
+      auth: sdk,
+      firestore: _UnavailableFirestore(),
+    );
+    await expectLater(
+      unavailable.updateProfileNickname('지우학생'),
+      throwsA(isA<AppException>()),
+    );
+    expect(unavailable.currentUser?.nickname, '학생');
+  });
+
   test('로그인 이메일만 정리하고 비밀번호 공백은 보존한다', () async {
     await service.signIn(email: ' a@example.com ', password: ' password1 ');
     expect(sdk.lastEmail, 'a@example.com');
@@ -189,6 +220,16 @@ void main() {
       throwsA(isA<AppException>()),
     );
   });
+}
+
+class _UnavailableFirestore extends FakeFirebaseFirestore {
+  @override
+  Future<T> runTransaction<T>(
+    TransactionHandler<T> transactionHandler, {
+    Duration timeout = const Duration(seconds: 30),
+    int maxAttempts = 5,
+  }) async =>
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
 }
 
 class _AuthSdk extends Fake implements FirebaseAuth {

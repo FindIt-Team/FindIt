@@ -88,7 +88,6 @@ class _AuthGateState extends State<AuthGate> {
         }
         return _ProfileGate(
           key: ValueKey(user.id),
-          user: user,
           authService: widget.authService,
           itemService: widget.itemService,
         );
@@ -99,7 +98,6 @@ class _AuthGateState extends State<AuthGate> {
 
 class _SessionNavigator extends StatefulWidget {
   const _SessionNavigator({
-    super.key,
     required this.authService,
     required this.itemService,
   });
@@ -132,11 +130,9 @@ class _SessionNavigatorState extends State<_SessionNavigator> {
 class _ProfileGate extends StatefulWidget {
   const _ProfileGate({
     super.key,
-    required this.user,
     required this.authService,
     required this.itemService,
   });
-  final AppUser user;
   final AuthService authService;
   final ItemService itemService;
   @override
@@ -150,7 +146,7 @@ class _ProfileGateState extends State<_ProfileGate> {
   @override
   void didUpdateWidget(covariant _ProfileGate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.user.nickname != widget.user.nickname) {
+    if (oldWidget.authService != widget.authService) {
       _profile = widget.authService.syncProfile();
     }
   }
@@ -205,7 +201,6 @@ class _ProfileGateState extends State<_ProfileGate> {
         );
       }
       return _SessionNavigator(
-        key: ValueKey(widget.user.id),
         authService: widget.authService,
         itemService: widget.itemService,
       );

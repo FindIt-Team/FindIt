@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/app_exception.dart';
 import 'app_user.dart';
+import 'auth_validators.dart';
 
 class AuthService {
   AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
@@ -58,14 +59,47 @@ class AuthService {
     await _requireUser().updateDisplayName(nickname.trim());
   });
 
+  Future<void> updateProfileNickname(String nickname) async {
+    final uid = _requireUser().uid;
+    final value = nickname.trim();
+    if (AuthValidators.nickname(value) case final error?) {
+      throw AppException(AppErrorCode.validation, error);
+    }
+    await _changeUser(() async {
+      final user = _requireUser();
+      if (user.uid != uid) {
+        throw const AppException(AppErrorCode.validation, '로그인 계정이 변경되었어요.');
+      }
+      final previous = user.displayName;
+      if (previous != value) await user.updateDisplayName(value);
+      try {
+        await _writeProfile(uid, value);
+      } catch (_) {
+        // Restore the account display name if the profile write failed.
+        if (previous != value && _auth.currentUser?.uid == uid) {
+          try {
+            await user.updateDisplayName(previous);
+          } on FirebaseAuthException {
+            // A retry can reconcile both stores once connectivity returns.
+          }
+        }
+        rethrow;
+      }
+    });
+  }
+
   Future<void> syncProfile() => _request(() async {
     final user = _requireUser();
     final nickname = user.displayName?.trim() ?? '';
     if (nickname.isEmpty) {
       throw const AppException(AppErrorCode.validation, '닉네임 설정을 마쳐 주세요.');
     }
+    await _writeProfile(user.uid, nickname);
+  });
+
+  Future<void> _writeProfile(String uid, String nickname) async {
     final db = _firestore ?? FirebaseFirestore.instance;
-    final ref = db.collection('users').doc(user.uid);
+    final ref = db.collection('users').doc(uid);
     await db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
       if (!snapshot.exists) {
@@ -77,7 +111,7 @@ class AuthService {
         transaction.update(ref, {'nickname': nickname});
       }
     });
-  });
+  }
 
   Future<void> sendVerificationEmail() =>
       _request(() => _requireUser().sendEmailVerification());

@@ -41,6 +41,19 @@ class _MainShellState extends State<MainShell> {
         title: _selectedIndex == 0
             ? const FindItLogo(compact: true)
             : Text(_tabTitles[_selectedIndex]),
+        actions: [
+          if (_selectedIndex == 3)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton(
+                tooltip: '설정',
+                onPressed: () => Navigator.of(
+                  context,
+                ).pushNamed<void>(AppRouter.profileSettings),
+                icon: const DesignIcon('settings', size: 23),
+              ),
+            ),
+        ],
       ),
       // 탭을 바꿔도 각 화면의 검색어·스크롤 상태를 유지한다.
       body: IndexedStack(

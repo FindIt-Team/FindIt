@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_router.dart';
 import '../../app/app_theme.dart';
 import '../../app/design_widgets.dart';
 import '../../core/async_action.dart';
@@ -14,6 +15,16 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _action = AsyncAction();
+
+  Future<void> _editProfile() async {
+    final updated = await Navigator.of(
+      context,
+    ).pushNamed<bool>(AppRouter.profileEdit);
+    if (!mounted || updated != true) return;
+    setState(() {});
+    showAppNotice(ScaffoldMessenger.of(context), '프로필을 저장했어요.');
+  }
+
   @override
   void dispose() {
     _action.dispose();
@@ -69,27 +80,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, String? nickname) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppTheme.surface,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      children: [
-        const CircleAvatar(
-          radius: 28,
-          backgroundColor: Colors.white,
-          child: DesignIcon('profile_user', size: 28),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            nickname ?? '',
-            style: Theme.of(context).textTheme.headlineSmall,
+  Widget _buildProfileCard(BuildContext context, String? nickname) => Material(
+    color: AppTheme.surface,
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: Semantics(
+      button: true,
+      label: '프로필 수정',
+      child: InkWell(
+        onTap: _action.isBusy ? null : _editProfile,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const CircleAvatar(
+                radius: 28,
+                backgroundColor: Colors.white,
+                child: DesignIcon('profile_user', size: 28),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  nickname ?? '',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
+            ],
           ),
         ),
-      ],
+      ),
     ),
   );
 }

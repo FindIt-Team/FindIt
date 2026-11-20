@@ -4,6 +4,8 @@ import '../features/chat/chat_room_screen.dart';
 import '../features/chat/chat_service.dart';
 import '../features/items/screens/item_detail_screen.dart';
 import '../features/items/screens/item_form_screen.dart';
+import '../features/profile/profile_edit_screen.dart';
+import '../features/profile/settings_screen.dart';
 import 'main_shell.dart';
 import '../features/items/item.dart';
 import '../features/items/item_service.dart';
@@ -15,6 +17,8 @@ class AppRouter {
   static const itemDetail = '/items/detail';
   static const itemForm = '/items/form';
   static const chatRoom = '/chat/room';
+  static const profileEdit = '/profile/edit';
+  static const profileSettings = '/profile/settings';
 
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings, {
@@ -65,10 +69,14 @@ class AppRouter {
           initialType: arguments is ItemType ? arguments : ItemType.lost,
           itemId: arguments is String ? arguments : null,
         );
+      case profileEdit:
+        screen = ProfileEditScreen(authService: authService);
+      case profileSettings:
+        screen = SettingsScreen(authService: authService);
       default:
         screen = const Scaffold(body: Center(child: Text('화면을 찾을 수 없어요.')));
     }
-    if (settings.name == itemForm) {
+    if (settings.name == itemForm || settings.name == profileEdit) {
       return MaterialPageRoute<bool>(
         settings: settings,
         builder: (_) => screen,
