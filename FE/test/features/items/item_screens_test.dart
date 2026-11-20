@@ -144,8 +144,8 @@ void main() {
     await tester.tap(find.text('Black Earbuds'));
     await tester.pumpAndSettle();
     expect(find.byType(ItemDetailScreen), findsOneWidget);
-    expect(find.text('보관·인계 방법'), findsOneWidget);
-    expect(find.text('테스트 담당자에게 확인해 주세요.'), findsOneWidget);
+    expect(find.text('보관·인계 방법'), findsNothing);
+    expect(find.text('테스트 담당자에게 확인해 주세요.'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('내 게시글'));
@@ -192,11 +192,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('item-특징 설명')));
     await tester.enterText(find.byKey(const ValueKey('item-특징 설명')), '파란 케이스');
-    await tester.ensureVisible(find.byKey(const ValueKey('item-보관·인계 방법')));
-    await tester.enterText(
-      find.byKey(const ValueKey('item-보관·인계 방법')),
-      '테스트 담당자에게 확인해 주세요.',
-    );
+    expect(find.byKey(const ValueKey('item-보관·인계 방법')), findsNothing);
     await tester.ensureVisible(find.text('등록하기'));
     await tester.tap(find.text('등록하기'));
     await tester.pumpAndSettle();
@@ -298,11 +294,6 @@ Future<void> _openAndFillFoundForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('item-특징 설명')));
   await tester.enterText(find.byKey(const ValueKey('item-특징 설명')), '파란 케이스');
-  await tester.ensureVisible(find.byKey(const ValueKey('item-보관·인계 방법')));
-  await tester.enterText(
-    find.byKey(const ValueKey('item-보관·인계 방법')),
-    '테스트 담당자에게 확인해 주세요.',
-  );
 }
 
 class _DeferredSaveService extends FakeItemService {

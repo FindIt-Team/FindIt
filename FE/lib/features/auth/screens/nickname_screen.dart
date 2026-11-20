@@ -33,7 +33,10 @@ class _NicknameScreenState extends State<NicknameScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('닉네임 설정')),
-    body: SafeArea(
+    body: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: SafeArea(
       child: ListenableBuilder(
         listenable: _action,
         builder: (context, _) => Form(
@@ -66,6 +69,7 @@ class _NicknameScreenState extends State<NicknameScreen> {
             ],
           ),
         ),
+      ),
       ),
     ),
   );

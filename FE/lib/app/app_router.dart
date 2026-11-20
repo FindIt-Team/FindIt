@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../features/chat/chat_room_screen.dart';
+import '../features/chat/chat_service.dart';
 import '../features/items/screens/item_detail_screen.dart';
 import '../features/items/screens/item_form_screen.dart';
 import 'main_shell.dart';
@@ -12,22 +14,46 @@ class AppRouter {
   static const home = '/';
   static const itemDetail = '/items/detail';
   static const itemForm = '/items/form';
+  static const chatRoom = '/chat/room';
 
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings, {
     required AuthService authService,
     required ItemService itemService,
+    required ChatService chatService,
   }) {
     final arguments = settings.arguments;
     final Widget screen;
     switch (settings.name) {
       case home:
-        screen = MainShell(authService: authService, itemService: itemService);
+        screen = MainShell(
+          authService: authService,
+          itemService: itemService,
+          chatService: chatService,
+        );
       case itemDetail when arguments is String && arguments.isNotEmpty:
         screen = ItemDetailScreen(
           itemId: arguments,
           itemService: itemService,
           currentUserId: authService.currentUser!.id,
+          onContact: (context, item) =>
+              Navigator.of(context).pushNamed<void>(chatRoom, arguments: item),
+        );
+      case chatRoom when arguments is Item:
+        final userId = authService.currentUser!.id;
+        screen = ChatRoomScreen(
+          service: chatService,
+          userId: userId,
+          roomId: ChatService.inquiryId(arguments.id, userId),
+          itemTitle: arguments.title,
+          inquiryItemId: arguments.id,
+        );
+      case chatRoom when arguments is ChatRoom:
+        screen = ChatRoomScreen(
+          service: chatService,
+          userId: authService.currentUser!.id,
+          roomId: arguments.id,
+          itemTitle: arguments.itemTitle,
         );
       case itemForm
           when arguments == null ||

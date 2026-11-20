@@ -48,6 +48,123 @@ service cloud.firestore {
         && text(request.resource.data.nickname, 2, 10);
     }
 
+    function isChatParticipant(room) {
+      return request.auth.uid in room.participantIds;
+    }
+
+    function isInquiryRoomId(roomId) {
+      let parts = roomId.split(':');
+      return parts.size() == 2 && parts[1] == request.auth.uid;
+    }
+
+    function validChatSummary(roomId, room) {
+      let path = /databases/$(database)/documents/chatRooms/$(roomId)/messages/$(room.lastMessageId);
+      let message = getAfter(path).data;
+      return !exists(path)
+        && room.updatedAt == request.time
+        && message.createdAt == request.time
+        && message.senderId == request.auth.uid
+        && message.text == room.lastMessage;
+    }
+
+    function validNewChatRoom(room) {
+      let item = get(/databases/$(database)/documents/items/$(room.itemId)).data;
+      let requester = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return item.status == 'OPEN'
+        && room.authorId == item.authorId
+        && room.authorId != request.auth.uid
+        && room.authorNickname == item.authorNickname
+        && room.itemTitle == item.title
+        && room.requesterNickname == requester.nickname
+        && room.participantIds == [item.authorId, request.auth.uid];
+    }
+
+    match /chatRooms/{roomId} {
+      function validDeletedPreview() {
+        let id = resource.data.lastMessageId;
+        let path = /databases/$(database)/documents/chatRooms/$(roomId)/messages/$(id);
+        let before = get(path).data;
+        let after = getAfter(path).data;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage'])
+          && !('deletedAt' in before) && before.senderId == request.auth.uid
+          && after.deletedAt == request.time
+          && request.resource.data.lastMessage == '삭제된 메시지입니다.';
+      }
+
+      allow get: if verified() && (
+        (resource == null && isInquiryRoomId(roomId))
+        || (resource != null && isChatParticipant(resource.data))
+      );
+      allow list: if verified() && isChatParticipant(resource.data);
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly([
+          'itemId', 'itemTitle', 'authorId', 'authorNickname', 'requesterId',
+          'requesterNickname', 'participantIds', 'createdAt', 'updatedAt',
+          'lastMessageId', 'lastMessage'
+        ])
+        && request.resource.data.itemId.matches('[^:/]+')
+        && isInquiryRoomId(roomId)
+        && roomId == request.resource.data.itemId + ':' + request.auth.uid
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastMessageId.matches('[A-Za-z0-9]{20}')
+        && validNewChatRoom(request.resource.data)
+        && validChatSummary(roomId, request.resource.data);
+      allow update: if verified() && isChatParticipant(resource.data)
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'lastMessageId', 'lastMessage', 'updatedAt'
+          ])
+          && request.resource.data.lastMessageId.matches('[A-Za-z0-9]{20}')
+          && validChatSummary(roomId, request.resource.data))
+          || validDeletedPreview()
+        );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function roomPath() {
+          return /databases/$(database)/documents/chatRooms/$(roomId);
+        }
+
+        function canSend() {
+          let room = getAfter(roomPath()).data;
+          return isChatParticipant(room)
+            && room.lastMessageId == messageId
+            && room.updatedAt == request.time;
+        }
+
+        function validReplyTarget(replyToId) {
+          let target = get(/databases/$(database)/documents/chatRooms/$(roomId)/messages/$(replyToId)).data;
+          return target.senderId != request.auth.uid && !('deletedAt' in target);
+        }
+
+        function canDeleteMessage() {
+          let room = get(roomPath()).data;
+          let data = request.resource.data;
+          return isChatParticipant(room) && resource.data.senderId == request.auth.uid
+            && !('deletedAt' in resource.data) && !('replyToId' in data)
+            && data.diff(resource.data).affectedKeys().hasOnly(['text', 'deletedAt', 'replyToId'])
+            && data.text == '삭제된 메시지입니다.' && data.deletedAt == request.time
+            && (room.lastMessageId != messageId
+              || (getAfter(roomPath()).data.lastMessageId == messageId
+                && getAfter(roomPath()).data.lastMessage == data.text));
+        }
+
+        allow read: if verified() && isChatParticipant(get(roomPath()).data);
+        allow create: if verified()
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt', 'replyToId'])
+          && request.resource.data.senderId == request.auth.uid
+          && text(request.resource.data.text, 1, 1000)
+          && request.resource.data.createdAt == request.time
+          && canSend()
+          && (!('replyToId' in request.resource.data)
+            || (request.resource.data.replyToId.matches('[A-Za-z0-9]{20}')
+              && validReplyTarget(request.resource.data.replyToId)));
+        allow update: if verified() && canDeleteMessage();
+        allow delete: if false;
+      }
+    }
+
     match /items/{itemId} {
       allow read: if verified();
       allow create: if verified() && validItem(request.resource.data) && validPhoto(request.resource.data, itemId)

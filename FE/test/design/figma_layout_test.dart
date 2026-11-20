@@ -223,18 +223,22 @@ void main() {
     picture.dispose();
     final clearPhotoFixture = usePhotoFixture(bytes!);
     await tester.runAsync(() async {
-      final ready = Completer<void>();
-      final stream = const NetworkImage(
-        'https://example.com/a/photo/fixture.png',
-      ).resolve(ImageConfiguration.empty);
-      final listener = ImageStreamListener(
-        (_, _) => ready.complete(),
-        onError: (Object error, StackTrace? stack) =>
-            ready.completeError(error, stack),
-      );
-      stream.addListener(listener);
-      await ready.future;
-      stream.removeListener(listener);
+      const original = NetworkImage('https://example.com/a/photo/fixture.png');
+      for (final image in <ImageProvider<Object>>[
+        original,
+        const ResizeImage(original, width: 88),
+      ]) {
+        final ready = Completer<void>();
+        final stream = image.resolve(ImageConfiguration.empty);
+        final listener = ImageStreamListener(
+          (_, _) => ready.complete(),
+          onError: (Object error, StackTrace? stack) =>
+              ready.completeError(error, stack),
+        );
+        stream.addListener(listener);
+        await ready.future;
+        stream.removeListener(listener);
+      }
     });
     final now = DateTime.utc(2026, 11, 4);
     final item = Item(
@@ -327,9 +331,9 @@ void main() {
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 290);
     await tester.pumpAndSettle();
-    final handoff = find.byKey(const ValueKey('item-연락받는 방법'));
+    final description = find.byKey(const ValueKey('item-특징 설명'));
     await tester.scrollUntilVisible(
-      handoff,
+      description,
       150,
       scrollable: find
           .descendant(
@@ -338,7 +342,7 @@ void main() {
           )
           .first,
     );
-    await tester.enterText(handoff, '담당자에게 확인해주세요.');
+    await tester.enterText(description, '검은색 지퍼가 달려 있어요.');
     await tester.pumpAndSettle();
     expect(find.text('등록하기').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);

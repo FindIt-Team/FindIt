@@ -18,10 +18,12 @@ class ItemDetailScreen extends StatefulWidget {
     required this.itemId,
     required this.itemService,
     required this.currentUserId,
+    this.onContact,
   });
   final String itemId;
   final ItemService itemService;
   final String currentUserId;
+  final void Function(BuildContext, Item)? onContact;
 
   @override
   State<ItemDetailScreen> createState() => _ItemDetailScreenState();
@@ -165,11 +167,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       const CircleAvatar(
                         radius: 20,
                         backgroundColor: AppTheme.surface,
-                        child: Icon(
-                          Icons.person_outline_rounded,
-                          color: AppTheme.muted,
-                          size: 23,
-                        ),
+                        child: DesignIcon('profile_user'),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -234,22 +232,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     item.description,
                     style: const TextStyle(fontSize: 15, height: 1.7),
                   ),
-                  const SizedBox(height: 28),
-                  const Divider(height: 1),
-                  const SizedBox(height: 24),
-                  Text(
-                    item.type == ItemType.lost ? '연락받는 방법' : '보관·인계 방법',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    item.handoffInfo,
-                    style: const TextStyle(fontSize: 14, height: 1.7),
-                  ),
-                  const SizedBox(height: 20),
+                  if (!open || mine) const SizedBox(height: 20),
                   if (!open)
                     const Text(
                       '반환 완료된 물품이에요.',
@@ -266,6 +249,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ],
         ),
       ),
+      if (!mine && open && widget.onContact != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: busy ? null : () => widget.onContact!(context, item),
+              child: const Text('채팅하기'),
+            ),
+          ),
+        ),
       if (mine)
         Container(
           decoration: const BoxDecoration(

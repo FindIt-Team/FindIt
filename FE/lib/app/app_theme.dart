@@ -158,6 +158,7 @@ class AppTheme {
       secondaryLabelStyle: const TextStyle(
         fontFamily: 'NotoSansKR',
         fontSize: 12,
+        fontWeight: FontWeight.w700,
         color: ink,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4),

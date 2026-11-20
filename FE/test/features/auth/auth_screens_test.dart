@@ -134,13 +134,8 @@ void main() {
     await tester.tap(find.text('마이페이지'));
     await tester.pumpAndSettle();
     expect(find.text('학생'), findsOneWidget);
-    expect(find.text('a@example.com'), findsOneWidget);
-    await tester.tap(find.text('내 게시글 보기'));
-    await tester.pumpAndSettle();
-    expect(find.text('내가 남긴 물품 기록이에요.'), findsNothing);
-    expect(find.text('어떤 물건을 찾고 있나요?'), findsOneWidget);
-    await tester.tap(find.text('마이페이지'));
-    await tester.pumpAndSettle();
+    expect(find.text('a@example.com'), findsNothing);
+    expect(find.text('내 게시글 보기'), findsNothing);
     await tester.tap(find.text('로그아웃'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);

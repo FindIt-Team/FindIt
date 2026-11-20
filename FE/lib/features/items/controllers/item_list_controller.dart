@@ -23,6 +23,7 @@ class ItemListController extends ChangeNotifier {
   final bool onlyOpen;
   StreamSubscription<ItemPage>? _subscription;
   List<Item> _items = const [];
+  List<Item>? _filteredItems;
   bool _isLoading = true;
   bool _isFromCache = true;
   bool _isDisposed = false;
@@ -42,6 +43,7 @@ class ItemListController extends ChangeNotifier {
   void setSort(ItemSort value) {
     if (_isDisposed || value == _sort) return;
     _sort = value;
+    _filteredItems = null;
     _window = 30;
     unawaited(_restart());
   }
@@ -51,7 +53,9 @@ class ItemListController extends ChangeNotifier {
   bool get hasFilters =>
       _query.isNotEmpty || _type != null || _category != null;
   AppException? get error => _error;
-  List<Item> get items {
+  List<Item> get items => _filteredItems ??= _filterItems();
+
+  List<Item> _filterItems() {
     final result =
         _items
             .where(
@@ -93,6 +97,7 @@ class ItemListController extends ChangeNotifier {
             (page) {
               if (_isDisposed || generation != _generation) return;
               _items = page.items;
+              _filteredItems = null;
               _hasMore = page.hasMore;
               _isFromCache = page.isFromCache;
               _isLoading = false;
@@ -130,7 +135,6 @@ class ItemListController extends ChangeNotifier {
     _subscription = null;
     _isLoading = true;
     _error = null;
-    notifyListeners();
     if (subscription != null) {
       unawaited(_cancel(subscription));
     }
@@ -165,6 +169,7 @@ class ItemListController extends ChangeNotifier {
     _query = normalized;
     _type = type;
     _category = category;
+    _filteredItems = null;
     _window = 30;
     _searchTimer?.cancel();
     if (textChanged && _query.isNotEmpty) {
@@ -177,10 +182,10 @@ class ItemListController extends ChangeNotifier {
         const Duration(milliseconds: 350),
         () => unawaited(_restart()),
       );
+      notifyListeners();
     } else {
       unawaited(_restart());
     }
-    notifyListeners();
   }
 
   @override

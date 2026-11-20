@@ -72,8 +72,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
             ),
           ),
-          body: SafeArea(
-            top: false,
+          body: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: SafeArea(
+              top: false,
             child: Align(
               alignment: Alignment.topCenter,
               child: SingleChildScrollView(
@@ -175,6 +178,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ),

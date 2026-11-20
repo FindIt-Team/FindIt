@@ -70,7 +70,10 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       centerTitle: true,
       leading: const DesignBackButton(),
     ),
-    body: SafeArea(
+    body: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -143,6 +146,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
             ),
           ),
         ),
+      ),
       ),
     ),
   );

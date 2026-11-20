@@ -11,12 +11,14 @@ class ItemPhotoView extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.backgroundColor = AppTheme.surface,
     this.naturalSize = false,
+    this.thumbnailWidth,
   });
   final String path;
   final ItemService service;
   final BoxFit fit;
   final Color backgroundColor;
   final bool naturalSize;
+  final double? thumbnailWidth;
   @override
   State<ItemPhotoView> createState() => _ItemPhotoViewState();
 }
@@ -33,6 +35,15 @@ class _ItemPhotoViewState extends State<ItemPhotoView> {
 
   Widget _placeholder(Widget child) =>
       widget.naturalSize ? AspectRatio(aspectRatio: 1, child: child) : child;
+
+  Widget _loading() => _placeholder(
+    const Center(
+      child: SizedBox.square(
+        dimension: 20,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    ),
+  );
 
   Widget _failure() => _placeholder(
     Center(
@@ -52,33 +63,21 @@ class _ItemPhotoViewState extends State<ItemPhotoView> {
       future: _url,
       builder: (context, snapshot) {
         if (snapshot.hasError) return _failure();
-        if (!snapshot.hasData) {
-          return _placeholder(
-            const Center(
-              child: SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          );
-        }
+        if (!snapshot.hasData) return _loading();
+        final thumbnailWidth = widget.thumbnailWidth;
         return Image.network(
           snapshot.data!,
           fit: widget.fit,
           width: double.infinity,
           height: widget.naturalSize ? null : double.infinity,
+          cacheWidth: thumbnailWidth == null
+              ? null
+              : (thumbnailWidth * MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
           semanticLabel: '물품 사진',
           errorBuilder: (context, error, stackTrace) => _failure(),
-          loadingBuilder: (context, child, progress) => progress == null
-              ? child
-              : _placeholder(
-                  const Center(
-                    child: SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                ),
+          frameBuilder: (context, child, frame, _) =>
+              frame == null ? _loading() : child,
         );
       },
     ),

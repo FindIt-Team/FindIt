@@ -34,6 +34,8 @@ String itemDate(DateTime value) {
 }
 
 class ItemCard extends StatelessWidget {
+  static const _thumbnailWidth = 88.0;
+
   const ItemCard({
     super.key,
     required this.item,
@@ -65,7 +67,7 @@ class ItemCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 88,
+                    width: _thumbnailWidth,
                     height: 96,
                     decoration: BoxDecoration(
                       color: AppTheme.surface,
@@ -76,6 +78,7 @@ class ItemCard extends StatelessWidget {
                         ? ItemPhotoView(
                             path: item.imagePath!,
                             service: itemService!,
+                            thumbnailWidth: _thumbnailWidth,
                           )
                         : Icon(
                             switch (item.category) {

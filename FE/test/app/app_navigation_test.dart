@@ -1,8 +1,10 @@
 import '../support/fake_item_service.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:findit/app/find_it_app.dart';
 import 'package:findit/features/auth/app_user.dart';
+import 'package:findit/features/items/screens/my_items_screen.dart';
 
 import '../support/fake_auth_service.dart';
 
@@ -29,6 +31,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('등록된 물품'), findsOneWidget);
+    expect(find.byType(MyItemsScreen, skipOffstage: false), findsNothing);
 
     await tester.tap(find.text('내 게시글'));
     await tester.pumpAndSettle();
@@ -38,7 +41,16 @@ void main() {
 
     await tester.tap(find.text('마이페이지'));
     await tester.pumpAndSettle();
-    expect(find.text('내가 남긴 기록을 한곳에서 관리해요.'), findsOneWidget);
+    expect(find.text('테스트'), findsOneWidget);
+    expect(find.byType(MyItemsScreen, skipOffstage: false), findsOneWidget);
+    expect(find.text('test@example.com'), findsNothing);
+    expect(find.text('나의 활동'), findsNothing);
+    final logout = find.widgetWithText(OutlinedButton, '로그아웃');
+    final navigation = find.byType(NavigationBar);
+    expect(
+      tester.getTopLeft(navigation).dy - tester.getBottomLeft(logout).dy,
+      closeTo(16, 2),
+    );
 
     await tester.tap(find.text('홈'));
     await tester.pumpAndSettle();

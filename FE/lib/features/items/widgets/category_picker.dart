@@ -74,28 +74,16 @@ class ItemCategoryField extends StatelessWidget {
                                 ),
                                 selected: value == category,
                                 selectedTileColor: AppTheme.brandSoft,
-                                leading: Icon(
-                                  _categoryIcon(category),
-                                  size: 21,
-                                  color: value == category
-                                      ? AppTheme.brandAccent
-                                      : AppTheme.muted,
-                                ),
                                 title: Text(
                                   category.label,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w400,
+                                    fontWeight: value == category
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                     color: AppTheme.ink,
                                   ),
                                 ),
-                                trailing: value == category
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        color: AppTheme.brandAccent,
-                                        size: 20,
-                                      )
-                                    : null,
                                 onTap: () =>
                                     Navigator.of(context).pop(category),
                               ),
@@ -135,11 +123,3 @@ class ItemCategoryField extends StatelessWidget {
     ),
   );
 }
-
-IconData _categoryIcon(ItemCategory category) => switch (category) {
-  ItemCategory.electronics => Icons.devices_outlined,
-  ItemCategory.wallet => Icons.account_balance_wallet_outlined,
-  ItemCategory.clothing => Icons.checkroom_outlined,
-  ItemCategory.lifestyle => Icons.inventory_2_outlined,
-  ItemCategory.other => Icons.category_outlined,
-};

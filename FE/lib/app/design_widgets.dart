@@ -146,7 +146,7 @@ class ListStatePanel extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         if (message != null) ...[
           const SizedBox(height: 8),

@@ -41,7 +41,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   final _title = TextEditingController();
   final _location = TextEditingController();
   final _description = TextEditingController();
-  final _handoff = TextEditingController();
+  // Older app versions still expect this field in the Firestore document.
+  String _legacyHandoffInfo = '앱 내 채팅으로 문의해 주세요.';
   late final _controller = ItemFormController(widget.itemService);
   late ItemType _type = widget.initialType;
   ItemCategory? _category;
@@ -121,7 +122,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         _title.text = item.title;
         _location.text = item.location;
         _description.text = item.description;
-        _handoff.text = item.handoffInfo;
+        _legacyHandoffInfo = item.handoffInfo;
         _date = DateTime(day.year, day.month, day.day);
         _loading = false;
       });
@@ -159,7 +160,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
           date.month,
           date.day,
         ).subtract(const Duration(hours: 9)),
-        handoffInfo: _handoff.text,
+        handoffInfo: _legacyHandoffInfo,
         imagePath: _imagePath,
       ),
     );
@@ -187,7 +188,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   @override
   void dispose() {
     _delayTimer?.cancel();
-    for (final field in [_title, _location, _description, _handoff]) {
+    for (final field in [_title, _location, _description]) {
       field.dispose();
     }
     _controller.dispose();
@@ -243,8 +244,11 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                     ],
                   ),
                 )
-              : SafeArea(
-                  top: false,
+              : GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => FocusScope.of(context).unfocus(),
+                  child: SafeArea(
+                    top: false,
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -324,16 +328,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                               const SizedBox(height: 16),
                               _textField(_location, '장소', 80),
                               _textField(_description, '특징 설명', 500, lines: 3),
-                              _textField(
-                                _handoff,
-                                _type == ItemType.lost ? '연락받는 방법' : '보관·인계 방법',
-                                300,
-                                lines: 2,
-                              ),
-                              Text(
-                                '승인된 연락·보관 절차를 안내해 주세요. 전화번호나 학생증 번호 공개는 필요하지 않아요.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
                               if (_controller.action.error != null)
                                 Text(
                                   _controller.action.error!.message,
@@ -366,6 +360,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                         ),
                       ],
                     ),
+                  ),
                   ),
                 ),
         ),

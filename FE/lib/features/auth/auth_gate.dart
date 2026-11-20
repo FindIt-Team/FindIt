@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_user.dart';
+import '../chat/chat_service.dart';
 import '../items/item_service.dart';
 import '../../core/app_exception.dart';
 import '../../core/async_action.dart';
@@ -111,6 +112,7 @@ class _SessionNavigator extends StatefulWidget {
 
 class _SessionNavigatorState extends State<_SessionNavigator> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  final _chatService = ChatService();
 
   @override
   Widget build(BuildContext context) => NavigatorPopHandler<void>(
@@ -121,6 +123,7 @@ class _SessionNavigatorState extends State<_SessionNavigator> {
         settings,
         authService: widget.authService,
         itemService: widget.itemService,
+        chatService: _chatService,
       ),
     ),
   );

@@ -50,6 +50,8 @@ Flutter 테스트 92개와 실제 Emulator 테스트 12개(Auth 3개·규칙 9�
 
 ## 문서
 
+- [파일 구조와 파일별 기능](docs/file-guide.md)
+- [아키텍처 설명 순서와 발표 예시](docs/architecture-explanation.md)
 - [구조와 책임](docs/architecture.md)
 - [2026-11-05 코드 리뷰·수정·검증](docs/code-review-2026-11-05.md)
 - [필수 요구사항과 구현 위치](docs/requirements-map.md)
